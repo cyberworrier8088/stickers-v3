@@ -2,7 +2,7 @@
 
 A new home page for [stickers.hackclub.com](https://stickers.hackclub.com). It is a plain static site: no framework, no build step and no backend.
 
-It covers the home page only. The catalog link and RSVP form go to the existing live pages. The app itself lives in [hackclub/stickers](https://github.com/hackclub/stickers).
+It covers the home page and its custom not-found page. The catalog link and RSVP form go to the existing live pages. The app itself lives in [hackclub/stickers](https://github.com/hackclub/stickers).
 
 ## Run it
 
@@ -28,6 +28,8 @@ Put the YouTube video ID in `data-youtube=""` in `index.html`.
 | Path | What it is |
 | --- | --- |
 | `index.html`, `style.css` | The page |
+| `404.html` | The custom not-found page |
+| `404.js` | The not-found page's moving background and draggable letters and stickers |
 | `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
 | `peel.js` | Sticker peeling and the draggable title letters. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |
