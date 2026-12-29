@@ -15,6 +15,8 @@ npm run dev
 
 Then open http://localhost:5210. Run the tests with `npm test`. They use stand-ins for Slack, Auth, Hackatime and GitHub.
 
+Run `npm run format` before you commit, so the code stays easy to read.
+
 ### Sign-in
 
 Make an app in [Hack Club Auth](https://auth.hackclub.com) with the redirect URI `http://localhost:5210/auth/callback` (and the same path on the live site) and the scopes `openid profile email slack_id verification_status`. New people are sent through `/join/stickers`, which also makes their Slack account and adds them to the sticker channels.

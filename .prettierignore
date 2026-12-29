@@ -1,0 +1,7 @@
+# other people's code, and generated files
+vendor
+baked
+data
+*.json
+*.geojson
+*.md
