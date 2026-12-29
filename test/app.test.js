@@ -149,6 +149,10 @@ test('signing out ends the session on the server', async () => {
 test('only public files are served', async () => {
   for (const ok of ['/', '/start.html', '/guides/', '/guides/website.html', '/doodles/waving.svg', '/stickers/ship.webp']) assert.equal((await go(ok)).status, 200, ok);
   for (const no of ['/.env', '/.git/config', '/server/app.js', '/package.json', '/data/stickers.db', '/guides/..%2f.env', '/guides/%2e%2e/.env', '/guides/..%5c.env', '/stickers/../server/db.js', '/README.md', '/%00', '/%']) assert.equal((await go(no)).status, 404, no);
+  const missing = await go('/nope/deeper', { headers: { accept: 'text/html' } });
+  assert.equal(missing.status, 404);
+  assert.match(await missing.text(), /not-found-page/);
+  assert.equal(await (await go('/nope.png')).text(), 'Not found.');
 });
 
 test('guides include the shared sections and the tested code', async () => {

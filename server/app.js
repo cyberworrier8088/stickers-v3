@@ -356,6 +356,12 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     createReadStream(path).on('error', () => res.destroy()).pipe(res);
   }
 
+  /** The not-found page, for people. Missing pictures and scripts just get a line of text. */
+  async function sendMissing(req, res) {
+    const page = await readFile(join(ROOT, '404.html')).catch(() => 'Not found.');
+    res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' }).end(req.method === 'HEAD' ? undefined : page);
+  }
+
   /** Guides share sections, and show code straight from the files in guides/code, so the code is what we test */
   async function sendGuide(req, res, path) {
     const guides = join(ROOT, 'guides');
@@ -527,6 +533,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       const status = e.status || 500, message = e instanceof Oops ? e.message : 'Something broke on our end. Try again in a minute.';
       if (status === 413) res.setHeader('connection', 'close');
       if (req.url.startsWith('/api/')) json(res, { error: message, fields: e.fields }, status);
+      else if (status === 404 && req.headers.accept?.includes('text/html')) await sendMissing(req, res);
       else res.writeHead(status, { 'content-type': 'text/plain; charset=utf-8' }).end(message);
     }
   }

@@ -388,3 +388,49 @@ h1 { -webkit-text-stroke: 0.048em #fff; paint-order: stroke fill; stroke-linejoi
 @media (hover: hover) { :is(.go, .btn, .solid, #resend, .codebox button):not(:disabled):hover { --up: -3px; } }
 :is(.go, .btn, .solid, #resend, .codebox button):not(:disabled):active { --up: var(--deep); transition-duration: 0.06s; transition-timing-function: ease-out; }
 @media (prefers-reduced-motion: reduce) { .go, .btn, .solid, #resend, .codebox button { transition: none; } }
+
+/* ---------- the not-found page ---------- */
+.not-found-page { min-height: 100svh; display: flex; flex-direction: column; }
+.not-found-header { position: relative; z-index: 3; padding: 1.25rem var(--inset); }
+.not-found-brand { display: inline-flex; width: clamp(3.5rem, 6vw, 5rem); }
+.not-found-brand img { display: block; width: 100%; height: auto; }
+.not-found-main { position: relative; z-index: 1; flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 0.75fr); align-items: center; gap: var(--gap); width: min(100%, 102rem); margin: 0 auto; padding: 2rem var(--inset) clamp(7rem, 12svh, 10rem); pointer-events: none; }
+.not-found-code { margin: 0 0 1rem; color: var(--ink); font-weight: 700; letter-spacing: 0.08em; }
+.not-found-main h1 { display: block; max-width: 11ch; margin: 0; font-size: clamp(3rem, 7vw, 6.5rem); line-height: 0.94; letter-spacing: -0.04em; }
+.not-found-word { display: inline-flex; white-space: nowrap; }
+.not-found-title b { position: relative; display: inline-block; font-weight: 400; cursor: grab; pointer-events: auto; touch-action: none; user-select: none; transition: scale 0.15s, filter 0.15s; }
+.not-found-title b:nth-child(4n + 1) { transform: rotate(-3deg); }
+.not-found-title b:nth-child(4n + 2) { transform: rotate(1.5deg); }
+.not-found-title b:nth-child(4n + 3) { transform: rotate(-1deg); }
+.not-found-title b:nth-child(4n) { transform: rotate(2.5deg); }
+.not-found-copy > p:not(.not-found-code) { max-width: 34rem; margin: 1.25rem 0 2rem; }
+.not-found-copy > .not-found-hint { margin: -1.25rem 0 1rem; font-size: 0.9rem; color: #4a4f58; }
+.not-found-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; }
+.not-found-home { display: inline-flex; padding: 0.65rem 1.1rem; color: #fff; background: var(--ink); border-radius: 0.6rem; font-weight: 500; text-decoration: none; pointer-events: auto; }
+.not-found-home:hover { background: #343a46; }
+.not-found-catalog { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); font-weight: 500; text-underline-offset: 0.25em; pointer-events: auto; }
+.not-found-scene { position: relative; justify-self: center; width: min(100%, 29rem); }
+.not-found-map { position: relative; z-index: 1; display: block; width: 100%; height: auto; rotate: 5deg; filter: drop-shadow(2px 5px 5px #080a1440); }
+.not-found-ghost { position: absolute; z-index: 2; left: -4%; bottom: 1%; width: 36%; height: auto; rotate: -8deg; filter: drop-shadow(2px 4px 4px #080a1455); }
+.not-found-piles { position: fixed; inset: auto 0 0; z-index: 0; height: clamp(8rem, 20vh, 12rem); pointer-events: none; }
+.not-found-pile { position: absolute; bottom: -1rem; width: clamp(8rem, 15vw, 12rem); height: auto; pointer-events: auto; cursor: grab; rotate: -4deg; }
+.not-found-pile.left { left: 1rem; }
+.not-found-pile.right { right: 1rem; rotate: 5deg; }
+.not-found-page [data-move] { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-drag: none; }
+.not-found-page [data-move].moving { z-index: 20 !important; cursor: grabbing; scale: 1.06; filter: drop-shadow(2px 5px 5px #080a1477); }
+.not-found-page a:focus-visible { outline: 3px solid var(--red); outline-offset: 4px; }
+@media (max-width: 760px) {
+  .not-found-header { padding-top: 1rem; }
+  .not-found-main { grid-template-columns: 1fr; align-content: center; justify-items: center; gap: 0.5rem; padding-top: 0; padding-bottom: clamp(7rem, 17svh, 10rem); text-align: center; }
+  .not-found-scene { grid-row: 1; width: min(48vw, 13rem); }
+  .not-found-copy { grid-row: 2; }
+  .not-found-main h1 { max-width: 12ch; margin-inline: auto; font-size: clamp(2.7rem, 12vw, 4.3rem); }
+  .not-found-copy > p:not(.not-found-code) { margin-inline: auto; }
+  .not-found-copy > .not-found-hint { margin-top: -1.25rem; }
+  .not-found-actions { justify-content: center; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .not-found-main { align-content: start; padding-top: 1rem; }
+  .not-found-piles { position: absolute; }
+  .not-found-pile { bottom: -4rem; }
+}
