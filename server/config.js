@@ -20,7 +20,8 @@ const CHANNELS = {
 export function loadConfig(env = process.env) {
   const baseUrl = (env.BASE_URL || 'http://localhost:5210').replace(/\/$/, '');
   const dev = ['localhost', '127.0.0.1'].includes(new URL(baseUrl).hostname);
-  if (env.DEV_SLACK_ID && !dev) throw new Error('DEV_SLACK_ID only works when BASE_URL is on localhost');
+  if (env.DEV_SLACK_ID && !dev)
+    throw new Error('DEV_SLACK_ID only works when BASE_URL is on localhost');
   return {
     baseUrl,
     dev,
@@ -30,9 +31,16 @@ export function loadConfig(env = process.env) {
     clientId: env.AUTH_CLIENT_ID || '',
     clientSecret: env.AUTH_CLIENT_SECRET || '',
     slackToken: env.SLACK_BOT_TOKEN || '',
-    airtable: { token: env.AIRTABLE_PAT || '', base: env.AIRTABLE_BASE_ID || '', table: env.AIRTABLE_STICKER_DB_TABLE_ID || '' },
+    airtable: {
+      token: env.AIRTABLE_PAT || '',
+      base: env.AIRTABLE_BASE_ID || '',
+      table: env.AIRTABLE_STICKER_DB_TABLE_ID || '',
+    },
     devSlackId: env.DEV_SLACK_ID || '',
-    reviewers: (env.REVIEWER_SLACK_IDS || '').split(',').map((s) => s.trim()).filter(Boolean),
+    reviewers: (env.REVIEWER_SLACK_IDS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
     tourUrl: env.TOUR_URL || 'https://welcome.hackclub.com/program/stickers',
     programStart: env.PROGRAM_START || '',
     tokensPerHour: Number(env.TOKENS_PER_HOUR) || null,

@@ -62,7 +62,13 @@ export function openDb(path) {
     CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   `);
   // databases made before projects could be deleted
-  if (!db.prepare('PRAGMA table_info(projects)').all().some((c) => c.name === 'deleted_at')) db.exec('ALTER TABLE projects ADD COLUMN deleted_at INTEGER');
+  if (
+    !db
+      .prepare('PRAGMA table_info(projects)')
+      .all()
+      .some((c) => c.name === 'deleted_at')
+  )
+    db.exec('ALTER TABLE projects ADD COLUMN deleted_at INTEGER');
   // small helpers, with prepared statements reused
   const cache = new Map();
   const q = (sql) => cache.get(sql) ?? cache.set(sql, db.prepare(sql)).get(sql);

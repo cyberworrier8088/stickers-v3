@@ -2,15 +2,29 @@
 // visitor is and stops there. Plays once, and only runs while it is on screen.
 const HQ = [44.4, -73.2];
 // used when the lookup is blocked or fails: one of these, picked at random
-const ANYWHERE = [[51.5, -0.1], [-1.3, 36.8], [28.6, 77.2], [-23.5, -46.6], [-33.9, 151.2]];
-const WAIT = 0.4, FLY = 3.4, LAND = 2; // seconds
+const ANYWHERE = [
+  [51.5, -0.1],
+  [-1.3, 36.8],
+  [28.6, 77.2],
+  [-23.5, -46.6],
+  [-33.9, 151.2],
+];
+const WAIT = 0.4,
+  FLY = 3.4,
+  LAND = 2; // seconds
 
 const section = document.querySelector('.world');
-const canvas = section.querySelector('canvas'), letter = section.querySelector('.letter'), place = section.querySelector('.place');
+const canvas = section.querySelector('canvas'),
+  letter = section.querySelector('.letter'),
+  place = section.querySelector('.place');
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rad = Math.PI / 180;
 const ease = (t) => t * t * (3 - 2 * t);
-const point = ([lat, lon]) => [Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad), Math.cos(lat * rad) * Math.cos(lon * rad)];
+const point = ([lat, lon]) => [
+  Math.cos(lat * rad) * Math.sin(lon * rad),
+  Math.sin(lat * rad),
+  Math.cos(lat * rad) * Math.cos(lon * rad),
+];
 const latLon = ([x, y, z]) => [Math.asin(y / Math.hypot(x, y, z)) / rad, Math.atan2(x, z) / rad];
 
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: true });
@@ -51,12 +65,17 @@ function solid(tris) {
   return { vao, count: tris.length };
 }
 
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const cross = (a, b) => [
+  a[1] * b[2] - a[2] * b[1],
+  a[2] * b[0] - a[0] * b[2],
+  a[0] * b[1] - a[1] * b[0],
+];
 const unit = (v) => v.map((c) => c / Math.hypot(...v));
 
 /** angle between two places seen from the middle of the earth, in radians */
 const apart = (from, to) => {
-  const a = point(from), b = point(to);
+  const a = point(from),
+    b = point(to);
   return Math.acos(Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]));
 };
 // within about 500 km of HQ the hop would be invisible, so the letter goes all the way round the world instead
@@ -64,21 +83,38 @@ const isNear = (to) => apart(HQ, to) < 500 / 6371;
 
 /** great circle hop between two places, or the scenic route: once round eastwards */
 function route(from, to) {
-  const near = isNear(to), a = point(from), b = point(to);
+  const near = isNear(to),
+    a = point(from),
+    b = point(to);
   const angle = Math.max(0.02, apart(from, to));
   const lift = near ? 0.1 : 0.03 + 0.075 * angle;
   const at = (t) => {
     const r = 1.1 + lift * Math.sin(Math.PI * t);
-    if (near) return point([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1] + 360) * t]).map((c) => c * r);
-    const u = Math.sin((1 - t) * angle) / Math.sin(angle), v = Math.sin(t * angle) / Math.sin(angle);
+    if (near)
+      return point([from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1] + 360) * t]).map(
+        (c) => c * r
+      );
+    const u = Math.sin((1 - t) * angle) / Math.sin(angle),
+      v = Math.sin(t * angle) / Math.sin(angle);
     return a.map((c, i) => (c * u + b[i] * v) * r);
   };
-  const SEG = near ? 220 : 72, R = 0.014, tris = [];
+  const SEG = near ? 220 : 72,
+    R = 0.014,
+    tris = [];
   const ring = (t) => {
-    const p = at(t), up = unit(p), ahead = at(t + 0.001), behind = at(t - 0.001);
-    const side = unit(cross(up, ahead.map((c, i) => c - behind[i])));
+    const p = at(t),
+      up = unit(p),
+      ahead = at(t + 0.001),
+      behind = at(t - 0.001);
+    const side = unit(
+      cross(
+        up,
+        ahead.map((c, i) => c - behind[i])
+      )
+    );
     return [0, 1, 2, 3, 4].map((k) => {
-      const c = Math.cos((k / 5) * 2 * Math.PI) * R, s = Math.sin((k / 5) * 2 * Math.PI) * R;
+      const c = Math.cos((k / 5) * 2 * Math.PI) * R,
+        s = Math.sin((k / 5) * 2 * Math.PI) * R;
       return p.map((v, i) => v + side[i] * c + up[i] * s);
     });
   };
@@ -96,12 +132,16 @@ function route(from, to) {
 async function locate() {
   try {
     // rough position of the visitor's internet connection; we store nothing, and round it to a degree
-    const r = await fetch('https://get.geojs.io/v1/ip/geo.json', { signal: AbortSignal.timeout(4000), referrerPolicy: 'no-referrer' });
+    const r = await fetch('https://get.geojs.io/v1/ip/geo.json', {
+      signal: AbortSignal.timeout(4000),
+      referrerPolicy: 'no-referrer',
+    });
     const { latitude, longitude, country_code, region } = await r.json();
     const to = [Math.round(latitude), Math.round(longitude)];
     if (!to.every(Number.isFinite)) throw 0;
     if (isNear(to)) {
-      place.parentElement.textContent = "You're practically next door to Hack Club HQ in Vermont! So your stickers are taking the scenic route.";
+      place.parentElement.textContent =
+        "You're practically next door to Hack Club HQ in Vermont! So your stickers are taking the scenic route.";
     } else if (country_code === 'US') {
       // HQ is in the US too, so name the state; without one the sentence just ends in "you"
       if (region) place.textContent = region === 'District of Columbia' ? `the ${region}` : region;
@@ -118,7 +158,10 @@ async function locate() {
 
 async function build() {
   const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ]) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
@@ -132,9 +175,14 @@ async function build() {
   gl.enable(gl.DEPTH_TEST);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   const u = (n) => gl.getUniformLocation(prog, n);
-  const uLook = u('uLook'), uAt = u('uAt'), uFlat = u('uFlat');
+  const uLook = u('uLook'),
+    uAt = u('uAt'),
+    uFlat = u('uFlat');
 
-  const [mesh, home] = await Promise.all([fetch('baked/globe.bin').then((r) => r.arrayBuffer()), locate()]);
+  const [mesh, home] = await Promise.all([
+    fetch('baked/globe.bin').then((r) => r.arrayBuffer()),
+    locate(),
+  ]);
   const [SOLID, SHADE] = new Uint32Array(mesh, 0, 2);
   const globe = gl.createVertexArray();
   gl.bindVertexArray(globe);
@@ -145,8 +193,15 @@ async function build() {
   gl.enableVertexAttribArray(1);
   gl.vertexAttribPointer(1, 4, gl.UNSIGNED_BYTE, true, 12, 20);
 
-  const X = [1, 0, 0], Y = [0, 1, 0], Zed = [0, 0, 1], neg = (v) => v.map((c) => -c);
-  const dot = solid([X, neg(X)].flatMap((x) => [Y, neg(Y)].flatMap((y) => [Zed, neg(Zed)].flatMap((z) => [x, y, z]))));
+  const X = [1, 0, 0],
+    Y = [0, 1, 0],
+    Zed = [0, 0, 1],
+    neg = (v) => v.map((c) => -c);
+  const dot = solid(
+    [X, neg(X)].flatMap((x) =>
+      [Y, neg(Y)].flatMap((y) => [Zed, neg(Zed)].flatMap((z) => [x, y, z]))
+    )
+  );
   const hop = route(HQ, home ?? ANYWHERE[Math.floor(Math.random() * ANYWHERE.length)]);
 
   const draw = (t, lat, lon, pulse) => {
@@ -171,32 +226,47 @@ async function build() {
     gl.bindVertexArray(hop.tube.vao);
     gl.drawArrays(gl.TRIANGLES, 0, Math.floor(t * hop.SEG) * 30);
     gl.bindVertexArray(dot.vao);
-    for (const [p, r] of [[point(HQ), 0.05], [point(hop.to), 0.05 * pulse]]) {
+    for (const [p, r] of [
+      [point(HQ), 0.05],
+      [point(hop.to), 0.05 * pulse],
+    ]) {
       gl.uniform4f(uAt, ...p.map((c) => c * 1.1), r);
       gl.drawArrays(gl.TRIANGLES, 0, dot.count);
     }
     // the letter is a normal image pinned to the head of the line (same maths as the vertex shader)
     let [x, y, z] = hop.at(t);
-    const cy = Math.cos(lon * rad), sy = Math.sin(lon * rad), cx = Math.cos(lat * rad), sx = Math.sin(lat * rad);
+    const cy = Math.cos(lon * rad),
+      sy = Math.sin(lon * rad),
+      cx = Math.cos(lat * rad),
+      sx = Math.sin(lat * rad);
     [x, z] = [x * cy - z * sy, x * sy + z * cy];
     [y, z] = [y * cx - z * sx, y * sx + z * cx];
-    const w = 1 - z * 0.16, half = canvas.clientWidth / 2;
+    const w = 1 - z * 0.16,
+      half = canvas.clientWidth / 2;
     letter.style.transform = `translate(${half * (1 + (x * 0.67) / w)}px, ${half * (1 - (y * 0.67) / w)}px) translate(-50%, -60%) rotate(-8deg)`;
     letter.style.opacity = t > 0.01 && pulse <= 1 && z > 0 ? 1 : 0;
   };
 
   // everything on screen is a function of the clock, so it can pause, resume or redraw anywhere
   const DONE = WAIT + hop.fly + LAND;
-  let clock = calm ? DONE : 0, last = 0, raf = 0;
+  let clock = calm ? DONE : 0,
+    last = 0,
+    raf = 0;
   const render = () => {
     const t = ease(Math.min(1, Math.max(0, clock - WAIT) / hop.fly));
     const [lat, lon] = latLon(hop.at(t)); // the view follows the letter
     const landed = Math.max(0, clock - WAIT - hop.fly);
-    draw(t, lat * 0.75, lon, landed ? 1.15 + 0.7 * Math.abs(Math.sin(landed * 4.5)) * Math.max(0, 1 - landed / LAND) : 0);
+    draw(
+      t,
+      lat * 0.75,
+      lon,
+      landed ? 1.15 + 0.7 * Math.abs(Math.sin(landed * 4.5)) * Math.max(0, 1 - landed / LAND) : 0
+    );
   };
   const frame = (now) => {
     const dt = now - last;
-    if (dt >= 15) { // 60fps is plenty on faster displays
+    if (dt >= 15) {
+      // 60fps is plenty on faster displays
       last = now;
       clock = Math.min(DONE, clock + Math.min(dt, 50) / 1000);
       render();
@@ -214,22 +284,28 @@ async function build() {
     stop() {
       cancelAnimationFrame(raf);
       raf = 0;
-    }
+    },
   };
 }
 
 // nothing loads, and no lookup happens, until the section is nearly on screen
 if (gl) {
   let globe;
-  new IntersectionObserver(([e], io) => {
-    if (!e.isIntersecting) return;
-    io.disconnect();
-    globe = build();
-    // it only plays once, so wait until most of it can be seen
-    let seen = false;
-    new IntersectionObserver(([v]) => {
-      seen = v.intersectionRatio > 0.78 || (seen && v.isIntersecting); // once going, only pause off screen
-      globe.then((g) => (seen ? g.start() : g.stop()));
-    }, { threshold: [0, 0.8] }).observe(canvas);
-  }, { rootMargin: '400px' }).observe(canvas);
+  new IntersectionObserver(
+    ([e], io) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      globe = build();
+      // it only plays once, so wait until most of it can be seen
+      let seen = false;
+      new IntersectionObserver(
+        ([v]) => {
+          seen = v.intersectionRatio > 0.78 || (seen && v.isIntersecting); // once going, only pause off screen
+          globe.then((g) => (seen ? g.start() : g.stop()));
+        },
+        { threshold: [0, 0.8] }
+      ).observe(canvas);
+    },
+    { rootMargin: '400px' }
+  ).observe(canvas);
 }

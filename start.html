@@ -1,153 +1,343 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Start here - Hack Club Stickers</title>
-<meta name="description" content="What Hack Club is, how Stickers works, and your first steps.">
-<meta name="theme-color" content="#dfe3e8">
-<link rel="icon" href="/logo.webp">
-<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
-<script type="module" src="/start.js"></script>
-</head>
-<body class="inner">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Start here - Hack Club Stickers</title>
+    <meta
+      name="description"
+      content="What Hack Club is, how Stickers works, and your first steps."
+    />
+    <meta name="theme-color" content="#dfe3e8" />
+    <link rel="icon" href="/logo.webp" />
+    <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="module" src="/start.js"></script>
+  </head>
+  <body class="inner">
+    <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="dots" aria-hidden="true"></div>
 
-<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
-<div class="dots" aria-hidden="true"></div>
+    <header>
+      <a class="flag" href="/"
+        ><img src="/flag.svg" alt="Stickers home" width="140" height="79"
+      /></a>
+    </header>
 
-<header>
-  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
-</header>
+    <main class="page walk">
+      <nav aria-label="Steps">
+        <ol class="trail">
+          <li>
+            <a href="#hack-club"><span>Hack Club</span></a>
+          </li>
+          <li>
+            <a href="#profile"><span>Profile</span></a>
+          </li>
+          <li>
+            <a href="#slack"><span>Slack</span></a>
+          </li>
+          <li>
+            <a href="#shipping"><span>Shipping</span></a>
+          </li>
+          <li>
+            <a href="#hackatime"><span>Hackatime</span></a>
+          </li>
+          <li>
+            <a href="#reviews"><span>Reviews</span></a>
+          </li>
+          <li>
+            <a href="#help"><span>Help</span></a>
+          </li>
+          <li>
+            <a href="#go"><span>Go!</span></a>
+          </li>
+        </ol>
+      </nav>
+      <div id="steps">
+        <section class="step hello" id="hack-club">
+          <div class="from-euan sheet">
+            <div class="wave" role="img" aria-label="Euan waving hello"></div>
+            <h2>Hey! I'm Euan</h2>
+            <p>I'm a Hack Clubber and the organiser of this program :)</p>
+            <p>
+              I'm really glad you've found Hack Club - I wish I found it earlier in my life!<br />
+              I grew up on a rural farm in England, where no community of makers existed.<br />
+              I found my community in Hack Club, built projects and got crazy cool prizes.
+            </p>
+            <p>
+              I'm now working to introduce more people to Hack Club, and I love to yap!<br />
+              if you need any help or want to chat - you can reach me over slack :)<br />
+              And don't worry - we all start from 0, we are super beginner friendly.
+            </p>
+            <img
+              class="signed"
+              src="/euan-signature.webp"
+              alt="Signed, Euan Ripper"
+              width="551"
+              height="183"
+            />
+          </div>
+        </section>
 
-<main class="page walk">
-  <nav aria-label="Steps">
-    <ol class="trail">
-      <li><a href="#hack-club"><span>Hack Club</span></a></li>
-      <li><a href="#profile"><span>Profile</span></a></li>
-      <li><a href="#slack"><span>Slack</span></a></li>
-      <li><a href="#shipping"><span>Shipping</span></a></li>
-      <li><a href="#hackatime"><span>Hackatime</span></a></li>
-      <li><a href="#reviews"><span>Reviews</span></a></li>
-      <li><a href="#help"><span>Help</span></a></li>
-      <li><a href="#go"><span>Go!</span></a></li>
-    </ol>
-  </nav>
-  <div id="steps">
-    <section class="step hello" id="hack-club">
-      <div class="from-euan sheet">
-        <div class="wave" role="img" aria-label="Euan waving hello"></div>
-        <h2>Hey! I'm Euan</h2>
-        <p>I'm a Hack Clubber and the organiser of this program :)</p>
-        <p>I'm really glad you've found Hack Club - I wish I found it earlier in my life!<br>
-          I grew up on a rural farm in England, where no community of makers existed.<br>
-          I found my community in Hack Club, built projects and got crazy cool prizes.</p>
-        <p>I'm now working to introduce more people to Hack Club, and I love to yap!<br>
-          if you need any help or want to chat - you can reach me over slack :)<br>
-          And don't worry - we all start from 0, we are super beginner friendly.</p>
-        <img class="signed" src="/euan-signature.webp" alt="Signed, Euan Ripper" width="551" height="183">
+        <section class="step" id="profile">
+          <div>
+            <h2>One profile for everything</h2>
+            <p>
+              Hack Club is a community of 100k technical teens. It's organised by a non-profit and
+              funded by big tech, so everything here is free.
+            </p>
+            <p>
+              We regularly run lots of different events, so every Hack Clubber sets up one Hack Club
+              profile. You use it to sign in to all of them, and it's how your stickers find their
+              way to you.
+            </p>
+            <p>
+              Making one also gets you into our Slack and the sticker channels. You need to be
+              between 13 and 18.
+            </p>
+            <p class="problem" id="problem" role="alert" hidden></p>
+            <div class="row" id="join">
+              <a class="btn red" href="/auth/join?next=%2Fstart.html%23slack">Make my profile</a>
+              <a class="btn plain" href="/auth/login?next=%2Fstart.html%23slack"
+                >I already have one</a
+              >
+            </div>
+            <p id="joined" hidden></p>
+          </div>
+          <div class="art first" aria-hidden="true">
+            <img
+              src="/stickers/my-name-is-nametag.webp"
+              alt=""
+              style="--x: 4%; --y: 18%; --w: 88%; --r: -6deg"
+            />
+          </div>
+        </section>
+
+        <section class="step" id="slack">
+          <div>
+            <h2>We talk on Slack</h2>
+            <p>It's a lot like Discord, but we have (last time we checked) 69374 emojis!</p>
+            <p>
+              New to Slack? Take the practice tour. It's a pretend Slack, so you can press anything,
+              and it brings you back here when you're done.
+            </p>
+            <div class="row">
+              <a class="btn red" href="/tour">Take the tour</a>
+              <a
+                class="btn plain"
+                href="https://hackclub.slack.com"
+                target="_blank"
+                rel="noreferrer"
+                >Open the real Slack</a
+              >
+            </div>
+          </div>
+          <div>
+            <p class="count">69374</p>
+            <div class="art" aria-hidden="true">
+              <img
+                src="/stickers/orphmoji-yippee.webp"
+                alt=""
+                style="--x: 0%; --y: 6%; --w: 40%; --r: -8deg"
+              /><img
+                src="/stickers/orphmoji-melting.webp"
+                alt=""
+                style="--x: 40%; --y: 0%; --w: 38%; --r: 6deg"
+              /><img
+                src="/stickers/scheming.webp"
+                alt=""
+                style="--x: 8%; --y: 52%; --w: 32%; --r: 10deg"
+              /><img
+                src="/stickers/orphmoji-scared.webp"
+                alt=""
+                style="--x: 46%; --y: 50%; --w: 42%; --r: -5deg"
+              />
+            </div>
+          </div>
+        </section>
+
+        <section class="step" id="shipping">
+          <div>
+            <h2>Shipping means people can use it</h2>
+            <p>
+              You've shipped a project when it's finished enough to use, and anyone in the world can
+              open it. To ship here, you need:
+            </p>
+            <ul class="three">
+              <li><strong>Something that works</strong>It can be small. It can't be broken.</li>
+              <li>
+                <strong>A link where people can try it</strong>A website, a game in the browser, a
+                bot in a channel.
+              </li>
+              <li>
+                <strong>Your code on GitHub, with a README</strong>So people can see how you made it
+                and what it's for.
+              </li>
+            </ul>
+          </div>
+          <div class="art first" aria-hidden="true">
+            <img
+              src="/stickers/ship.webp"
+              alt=""
+              style="--x: 10%; --y: 4%; --w: 74%; --r: -5deg"
+            /><img
+              src="/stickers/duck-on-boat.webp"
+              alt=""
+              style="--x: 42%; --y: 58%; --w: 44%; --r: 7deg"
+            />
+          </div>
+        </section>
+
+        <section class="step" id="hackatime">
+          <div>
+            <h2>Hackatime counts your hours</h2>
+            <p>
+              Hackatime is like a smart stopwatch that automatically measures when you start and
+              stop coding. You add it to your code editor once and then forget about it.
+            </p>
+            <p>
+              We use it to measure how much effort went into a project, and how many prizes to
+              reward for it.
+            </p>
+            <div class="row">
+              <a
+                class="btn red"
+                href="https://hackatime.hackclub.com"
+                target="_blank"
+                rel="noreferrer"
+                >Open Hackatime</a
+              >
+            </div>
+          </div>
+          <div class="art first" aria-hidden="true">
+            <img
+              class="clock"
+              src="/hackatime.webp"
+              alt=""
+              style="--y: 0%; --r: -5deg"
+              width="617"
+              height="731"
+            />
+          </div>
+        </section>
+
+        <section class="step" id="reviews">
+          <div>
+            <h2>A person looks at every project</h2>
+            <p>
+              A reviewer always looks at your project, and they decide how much you get for it. We
+              look at thousands of projects, so this might take around a week.
+            </p>
+            <p>
+              Cheating Hackatime to lie about the time you spent is trivially easy, but it doesn't
+              get you far. We check each submission and issue bans for intentional fraud.
+            </p>
+            <p>
+              Nobody is ever banned for anything accidental, so just don't leave your auto-typer
+              running 😭
+            </p>
+            <p>
+              <strong>Using AI is totally fine.</strong> Lying about it is not, and will get your
+              project rejected. The project form asks how you used it.
+            </p>
+          </div>
+          <div class="art first" aria-hidden="true">
+            <img
+              src="/stickers/midnight-detective-crow.webp"
+              alt=""
+              style="--x: 0%; --y: 0%; --w: 66%; --r: -4deg"
+            /><img
+              class="ink"
+              src="/doodles/detective.png"
+              alt=""
+              style="--x: 54%; --y: 46%; --w: 46%; --r: 4deg"
+            />
+          </div>
+        </section>
+
+        <section class="step" id="help">
+          <div>
+            <h2>Stuck? Just ask</h2>
+            <p>Everyone here was new once, and people like helping.</p>
+            <ul class="three">
+              <li>
+                <strong
+                  ><a
+                    href="https://hackclub.enterprise.slack.com/archives/C0B2MMC68E9"
+                    target="_blank"
+                    rel="noreferrer"
+                    >#stickers-help</a
+                  ></strong
+                >For anything about Stickers: projects, tokens, reviews, post.
+              </li>
+              <li>
+                <strong
+                  ><a
+                    href="https://hackclub.enterprise.slack.com/archives/C07TM4C0AQ5"
+                    target="_blank"
+                    rel="noreferrer"
+                    >#help</a
+                  ></strong
+                >For anything else about Hack Club.
+              </li>
+            </ul>
+          </div>
+          <div class="art first" aria-hidden="true">
+            <img
+              src="/stickers/lifering-orph.webp"
+              alt=""
+              style="--x: 6%; --y: 8%; --w: 84%; --r: -5deg"
+            />
+          </div>
+        </section>
+
+        <section class="step wide" id="go">
+          <div>
+            <h2>Your first five things</h2>
+            <p>Do them in any order. Our bot checks Slack and ticks them off for you.</p>
+            <div class="sheet" data-checklist style="margin-top: 1.6rem"></div>
+            <h2 style="margin-top: 3.5rem">Not sure what to make?</h2>
+            <p>Each of these takes you from an empty folder to a shipped project.</p>
+            <ul class="picks">
+              <li>
+                <a href="/guides/website.html"
+                  ><img src="/stickers/horizon-computer.webp" alt="" />
+                  <h3>A personal website</h3>
+                  <p>
+                    HTML, CSS and JavaScript. Yours to decorate however you like, and online by the
+                    end.
+                  </p>
+                  <span class="quiet">Good first pick</span></a
+                >
+              </li>
+              <li>
+                <a href="/guides/pygame.html"
+                  ><img src="/stickers/arcade.webp" alt="" />
+                  <h3>Your first game</h3>
+                  <p>
+                    Python and Pygame. Catch falling stickers, then change the rules and make it
+                    your own.
+                  </p>
+                  <span class="quiet">Plays in the browser</span></a
+                >
+              </li>
+              <li>
+                <a href="/guides/slack-bot.html"
+                  ><img src="/stickers/wrangler-roses.webp" alt="" />
+                  <h3>A Slack bot</h3>
+                  <p>Python. A bot that rolls dice and answers questions in the Hack Club Slack.</p>
+                  <span class="quiet">Best if you've coded a little</span></a
+                >
+              </li>
+            </ul>
+          </div>
+        </section>
       </div>
-    </section>
-
-    <section class="step" id="profile">
-      <div>
-        <h2>One profile for everything</h2>
-        <p>Hack Club is a community of 100k technical teens. It's organised by a non-profit and funded by big tech, so everything here is free.</p>
-        <p>We regularly run lots of different events, so every Hack Clubber sets up one Hack Club profile. You use it to sign in to all of them, and it's how your stickers find their way to you.</p>
-        <p>Making one also gets you into our Slack and the sticker channels. You need to be between 13 and 18.</p>
-        <p class="problem" id="problem" role="alert" hidden></p>
-        <div class="row" id="join">
-          <a class="btn red" href="/auth/join?next=%2Fstart.html%23slack">Make my profile</a>
-          <a class="btn plain" href="/auth/login?next=%2Fstart.html%23slack">I already have one</a>
-        </div>
-        <p id="joined" hidden></p>
+      <div class="move" id="move" hidden>
+        <a class="btn plain" id="back">Back</a>
+        <a class="btn red" id="next">Next</a>
       </div>
-      <div class="art first" aria-hidden="true"><img src="/stickers/my-name-is-nametag.webp" alt="" style="--x:4%;--y:18%;--w:88%;--r:-6deg"></div>
-    </section>
-
-    <section class="step" id="slack">
-      <div>
-        <h2>We talk on Slack</h2>
-        <p>It's a lot like Discord, but we have (last time we checked) 69374 emojis!</p>
-        <p>New to Slack? Take the practice tour. It's a pretend Slack, so you can press anything, and it brings you back here when you're done.</p>
-        <div class="row">
-          <a class="btn red" href="/tour">Take the tour</a>
-          <a class="btn plain" href="https://hackclub.slack.com" target="_blank" rel="noreferrer">Open the real Slack</a>
-        </div>
-      </div>
-      <div>
-        <p class="count">69374</p>
-        <div class="art" aria-hidden="true"><img src="/stickers/orphmoji-yippee.webp" alt="" style="--x:0%;--y:6%;--w:40%;--r:-8deg"><img src="/stickers/orphmoji-melting.webp" alt="" style="--x:40%;--y:0%;--w:38%;--r:6deg"><img src="/stickers/scheming.webp" alt="" style="--x:8%;--y:52%;--w:32%;--r:10deg"><img src="/stickers/orphmoji-scared.webp" alt="" style="--x:46%;--y:50%;--w:42%;--r:-5deg"></div>
-      </div>
-    </section>
-
-    <section class="step" id="shipping">
-      <div>
-        <h2>Shipping means people can use it</h2>
-        <p>You've shipped a project when it's finished enough to use, and anyone in the world can open it. To ship here, you need:</p>
-        <ul class="three">
-          <li><strong>Something that works</strong>It can be small. It can't be broken.</li>
-          <li><strong>A link where people can try it</strong>A website, a game in the browser, a bot in a channel.</li>
-          <li><strong>Your code on GitHub, with a README</strong>So people can see how you made it and what it's for.</li>
-        </ul>
-      </div>
-      <div class="art first" aria-hidden="true"><img src="/stickers/ship.webp" alt="" style="--x:10%;--y:4%;--w:74%;--r:-5deg"><img src="/stickers/duck-on-boat.webp" alt="" style="--x:42%;--y:58%;--w:44%;--r:7deg"></div>
-    </section>
-
-    <section class="step" id="hackatime">
-      <div>
-        <h2>Hackatime counts your hours</h2>
-        <p>Hackatime is like a smart stopwatch that automatically measures when you start and stop coding. You add it to your code editor once and then forget about it.</p>
-        <p>We use it to measure how much effort went into a project, and how many prizes to reward for it.</p>
-        <div class="row"><a class="btn red" href="https://hackatime.hackclub.com" target="_blank" rel="noreferrer">Open Hackatime</a></div>
-      </div>
-      <div class="art first" aria-hidden="true"><img class="clock" src="/hackatime.webp" alt="" style="--y:0%;--r:-5deg" width="617" height="731"></div>
-    </section>
-
-    <section class="step" id="reviews">
-      <div>
-        <h2>A person looks at every project</h2>
-        <p>A reviewer always looks at your project, and they decide how much you get for it. We look at thousands of projects, so this might take around a week.</p>
-        <p>Cheating Hackatime to lie about the time you spent is trivially easy, but it doesn't get you far. We check each submission and issue bans for intentional fraud.</p>
-        <p>Nobody is ever banned for anything accidental, so just don't leave your auto-typer running 😭</p>
-        <p><strong>Using AI is totally fine.</strong> Lying about it is not, and will get your project rejected. The project form asks how you used it.</p>
-      </div>
-      <div class="art first" aria-hidden="true"><img src="/stickers/midnight-detective-crow.webp" alt="" style="--x:0%;--y:0%;--w:66%;--r:-4deg"><img class="ink" src="/doodles/detective.png" alt="" style="--x:54%;--y:46%;--w:46%;--r:4deg"></div>
-    </section>
-
-    <section class="step" id="help">
-      <div>
-        <h2>Stuck? Just ask</h2>
-        <p>Everyone here was new once, and people like helping.</p>
-        <ul class="three">
-          <li><strong><a href="https://hackclub.enterprise.slack.com/archives/C0B2MMC68E9" target="_blank" rel="noreferrer">#stickers-help</a></strong>For anything about Stickers: projects, tokens, reviews, post.</li>
-          <li><strong><a href="https://hackclub.enterprise.slack.com/archives/C07TM4C0AQ5" target="_blank" rel="noreferrer">#help</a></strong>For anything else about Hack Club.</li>
-        </ul>
-      </div>
-      <div class="art first" aria-hidden="true"><img src="/stickers/lifering-orph.webp" alt="" style="--x:6%;--y:8%;--w:84%;--r:-5deg"></div>
-    </section>
-
-    <section class="step wide" id="go">
-      <div>
-        <h2>Your first five things</h2>
-        <p>Do them in any order. Our bot checks Slack and ticks them off for you.</p>
-        <div class="sheet" data-checklist style="margin-top:1.6rem"></div>
-        <h2 style="margin-top:3.5rem">Not sure what to make?</h2>
-        <p>Each of these takes you from an empty folder to a shipped project.</p>
-        <ul class="picks">
-      <li><a href="/guides/website.html"><img src="/stickers/horizon-computer.webp" alt=""><h3>A personal website</h3><p>HTML, CSS and JavaScript. Yours to decorate however you like, and online by the end.</p><span class="quiet">Good first pick</span></a></li>
-      <li><a href="/guides/pygame.html"><img src="/stickers/arcade.webp" alt=""><h3>Your first game</h3><p>Python and Pygame. Catch falling stickers, then change the rules and make it your own.</p><span class="quiet">Plays in the browser</span></a></li>
-      <li><a href="/guides/slack-bot.html"><img src="/stickers/wrangler-roses.webp" alt=""><h3>A Slack bot</h3><p>Python. A bot that rolls dice and answers questions in the Hack Club Slack.</p><span class="quiet">Best if you've coded a little</span></a></li>
-    </ul>
-      </div>
-    </section>
-  </div>
-  <div class="move" id="move" hidden>
-    <a class="btn plain" id="back">Back</a>
-    <a class="btn red" id="next">Next</a>
-  </div>
-</main>
-
-</body>
+    </main>
+  </body>
 </html>
