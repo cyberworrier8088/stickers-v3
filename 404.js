@@ -27,10 +27,23 @@ document.addEventListener('pointermove', (e) => {
   dragged.el.style.translate = `${dragged.x + e.clientX - dragged.fromX}px ${dragged.y + e.clientY - dragged.fromY}px`;
 });
 
+/** The dots ripple out from where it was stuck down, as on the home page */
+function ripple(el) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = el.getBoundingClientRect(), ring = document.createElement('div');
+  ring.className = 'ripple';
+  ring.style.left = `${box.left + box.width / 2 + scrollX}px`;
+  ring.style.top = `${box.top + box.height / 2 + scrollY}px`;
+  ring.addEventListener('animationend', () => ring.remove());
+  document.querySelector('#ripples').append(ring);
+}
+
 function drop(e) {
   if (!dragged || (e && e.pointerId !== dragged.id)) return;
-  dragged.el.classList.remove('moving');
+  const { el } = dragged;
+  el.classList.remove('moving');
   dragged = null;
+  ripple(el);
 }
 
 document.addEventListener('pointerup', drop);

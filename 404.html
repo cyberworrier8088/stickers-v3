@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="description" content="We couldn't find that page. Head back to Hack Club Stickers or browse the catalog.">
+  <meta name="description" content="We couldn't find that page. Head back to Hack Club Stickers or browse the stickers.">
   <title>Page not found · Hack Club Stickers</title>
   <link rel="icon" href="/logo.webp">
   <link rel="stylesheet" href="/style.css">
@@ -22,32 +22,22 @@
       <img src="/logo-sticker.webp" alt="">
     </a>
   </header>
-  <main class="not-found-main" aria-labelledby="not-found-title">
-    <div class="not-found-copy">
-      <p class="not-found-code">404 · off the sticker sheet</p>
-      <h1 id="not-found-title" class="not-found-title" aria-label="This page got stickered over.">
-        <span class="not-found-word" aria-hidden="true"><b data-move>T</b><b data-move>h</b><b data-move>i</b><b data-move>s</b></span>
-        <span class="not-found-word" aria-hidden="true"><b data-move>p</b><b data-move>a</b><b data-move>g</b><b data-move>e</b></span>
-        <span class="not-found-word" aria-hidden="true"><b data-move>g</b><b data-move>o</b><b data-move>t</b></span>
-        <span class="not-found-word" aria-hidden="true"><b data-move>s</b><b data-move>t</b><b data-move>i</b><b data-move>c</b><b data-move>k</b><b data-move>e</b><b data-move>r</b><b data-move>e</b><b data-move>d</b></span>
-        <span class="not-found-word" aria-hidden="true"><b data-move>o</b><b data-move>v</b><b data-move>e</b><b data-move>r</b><b data-move>.</b></span>
-      </h1>
-      <p>We peeled back the pile, checked the map, and found... more stickers.</p>
-      <p class="not-found-hint">Psst: drag the letters, stickers, and piles.</p>
-      <div class="not-found-actions">
-        <a class="not-found-home" href="/">Back to the pile</a>
-        <a class="not-found-catalog" href="https://stickers.hackclub.com/catalog">Browse the catalog</a>
+  <div class="piles" aria-hidden="true">
+    <img class="pile left" src="/baked/pile-left.webp" width="874" height="1104" alt="" draggable="false">
+    <img class="pile right" src="/baked/pile-right.webp" width="874" height="1104" alt="" draggable="false">
+  </div>
+  <div id="ripples" aria-hidden="true"></div>
+  <main class="not-found-main">
+    <div class="not-found-top">
+      <h1 aria-label="404: page not found"><span class="word" aria-hidden="true"><b data-move style="--r:-7deg;--x:0em;--y:0.01em;--k:1">4</b><b data-move style="--r:4deg;--x:0em;--y:-0.03em;--k:1.03">0</b><b data-move style="--r:-3deg;--x:0em;--y:0.02em;--k:0.99">4</b></span></h1>
+      <div class="not-found-scene" role="img" aria-label="An Orpheus ghost sticker searching for a page on a Pathfinder map sticker">
+        <img class="not-found-map" data-move src="/stickers/pathfinder-map.webp" width="404" height="383" alt="" draggable="false">
+        <img class="not-found-ghost" data-move src="/stickers/orpheus-ghost.webp" width="312" height="404" alt="" draggable="false">
       </div>
     </div>
-    <div class="not-found-scene" role="img" aria-label="An Orpheus ghost sticker searching for a page on a Pathfinder map sticker">
-      <img class="not-found-map" data-move src="/stickers/pathfinder-map.webp" width="404" height="383" alt="" draggable="false">
-      <img class="not-found-ghost" data-move src="/stickers/orpheus-ghost.webp" width="312" height="404" alt="" draggable="false">
-    </div>
+    <h2>This page got stickered over.</h2>
+    <a class="go" href="/">Go back to safety</a>
   </main>
-  <div class="not-found-piles" aria-hidden="true">
-    <img class="not-found-pile left" data-move src="/baked/pile-left-small.webp" width="480" height="606" alt="" draggable="false">
-    <img class="not-found-pile right" data-move src="/baked/pile-right-small.webp" width="480" height="606" alt="" draggable="false">
-  </div>
   <script type="module" src="/404.js"></script>
 </body>
 </html>

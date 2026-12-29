@@ -68,7 +68,7 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `doodles/` | Orpheus drawings, with credits |
 | `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |
 | `404.html` | The custom not-found page |
-| `404.js` | The not-found page's moving background and draggable letters and stickers |
+| `404.js` | The not-found page's moving background, and the 404 letters you can pick up |
 | `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
 | `peel.js` | Sticker peeling and the draggable title letters. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |

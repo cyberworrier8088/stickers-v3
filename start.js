@@ -60,36 +60,3 @@ me.then((user) => {
   p.textContent = `You're signed in, ${user.name}. That's this step done!`;
   p.hidden = false;
 });
-
-// ---------- the stopwatch: runs while you type, stops shortly after you do ----------
-{
-  const box = document.querySelector('#stopwatch'), time = box.querySelector('.time'), state = box.querySelector('.state');
-  const PAUSE = 1500;
-  let total = 0, last = 0, tick = null;
-  box.hidden = false;
-  box.querySelector('output').setAttribute('aria-live', 'off');
-  const draw = () => {
-    const s = Math.floor(total / 1000);
-    time.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  };
-  box.querySelector('textarea').addEventListener('input', () => {
-    last = performance.now();
-    if (tick) return;
-    let then = last;
-    state.textContent = 'Counting';
-    state.classList.add('on');
-    tick = setInterval(() => {
-      const now = performance.now();
-      if (now - last > PAUSE) {
-        clearInterval(tick);
-        tick = null;
-        state.textContent = 'Paused, because you stopped';
-        state.classList.remove('on');
-        return;
-      }
-      total += now - then;
-      then = now;
-      draw();
-    }, 100);
-  });
-}

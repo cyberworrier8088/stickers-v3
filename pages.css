@@ -53,6 +53,7 @@
 .move { grid-column: 2; display: flex; align-items: center; justify-content: space-between; margin-top: 1.2rem; }
 /* stickers put down by hand */
 .art { position: relative; min-height: 20rem; }
+.art .clock { --x: 12%; --w: min(72%, 21rem); }
 .art img { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: auto; rotate: var(--r); filter: drop-shadow(2px 4px 4px #080a1455); }
 .step .count { margin: 0; font: 400 clamp(4rem, 8vw, 7rem)/0.95 'Working Man Sans', Phantom, sans-serif; color: var(--red); -webkit-text-stroke: 0.06em #fff; paint-order: stroke fill; filter: drop-shadow(0 2px 2px #16181d44); }
 .three { margin: 1.4rem 0 0; padding: 0; list-style: none; }
@@ -74,14 +75,9 @@
   .step { grid-template-columns: 1fr; align-content: start; min-height: 0; }
   .art { min-height: 0; height: 15rem; }
   .art.first { order: -1; }
+  .art:has(.clock) { height: 11.5rem; }
+  .art .clock { --x: 26%; --w: min(48%, 9.5rem); }
 }
-
-/* the stopwatch toy */
-.stopwatch textarea { display: block; width: 100%; min-height: 9rem; padding: 1rem; font: 1rem/1.5 ui-monospace, Consolas, monospace; color: #f1f3f6; background: var(--ink); border: 0; border-radius: 0.8rem; resize: vertical; }
-.stopwatch textarea::placeholder { color: #aab2bf; }
-.stopwatch output { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-top: 0.9rem; font-weight: 700; }
-.stopwatch .time { font: 400 3.2rem/1 'Working Man Sans', Phantom, sans-serif; font-variant-numeric: tabular-nums; }
-.stopwatch .on { color: #147a3d; }
 
 /* ---------- checklist ---------- */
 .checks { margin: 0; padding: 0; list-style: none; }
