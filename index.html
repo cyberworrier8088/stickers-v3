@@ -19,6 +19,7 @@
 <link rel="preload" href="fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="module" src="main.js"></script>
+<script>try { if (localStorage.signedIn) document.documentElement.classList.add('signed-in'); } catch {} // before anything is drawn, so nothing starts moving</script>
 </head>
 <body>
 
@@ -79,17 +80,16 @@
 <div id="desk" aria-hidden="true"></div>
 
 <header>
-  <a class="flag" href="https://hackclub.com"><img src="flag.svg" alt="Hack Club" width="140" height="79"></a>
-  <nav>
-    <a href="#how">how it works</a>
-    <a href="#faq">questions</a>
-    <a class="solid" href="https://stickers.hackclub.com/catalog">catalog</a>
-  </nav>
+  <a class="flag" href="https://hackclub.com"><img src="flag-left.svg" alt="Hack Club" width="140" height="79"></a>
 </header>
 
 <main>
   <section class="hero" id="top">
+    <div class="title">
+      <svg class="by" viewBox="0 0 1000 1000"><path id="by-line" d="M72 72Q121 40 145 26Q169 12 193 2Q217 -8 241 -13Q265 -17 290 -17Q314 -17 338 -14Q362 -11 386 -7Q410 -3 434 -1Q459 1 483 0Q507 -0 531 -2Q555 -3 579 -4Q603 -5 627 -6Q652 -7 676 -7Q700 -7 724 -8Q748 -9 772 -9Q796 -10 821 -10Q845 -10 869 -10Q893 -10 917 -9Q941 -8 965 -3Q989 1 1014 9Q1038 16 1062 23Q1086 30 1110 34Q1134 38 1158 40Q1183 42 1207 42Q1231 42 1255 39Q1279 36 1303 29Q1327 23 1351 15Q1376 6 1400 -2Q1424 -11 1448 -15Q1472 -20 1496 -21Q1520 -22 1544 -18Q1569 -14 1593 -6Q1617 1 1641 8Q1665 16 1689 20Q1713 24 1738 26Q1762 27 1786 27Q1810 27 1834 28Q1858 28 1882 30Q1906 31 1931 30Q1955 30 1979 27Q2003 24 2027 20Q2051 15 2075 11Q2100 8 2124 6Q2148 5 2172 5Q2196 6 2220 7Q2244 8 2268 8Q2293 8 2317 8Q2341 7 2365 6Q2389 6 2413 6Q2437 5 2462 5Q2486 5 2510 5Q2534 5 2558 6Q2582 6 2606 7Q2630 8 2655 8Q2679 9 2703 7"/><text><textPath href="#by-line">A program by <a href="https://euans.life">Euan</a></textPath></text><use class="under" href="#by-line"/></svg>
+      <svg class="by small" viewBox="0 0 1000 1000"><path id="by-line-small" d="M72 29Q172 5 222 -4Q271 -12 321 -14Q371 -16 421 -14Q471 -13 520 -12Q570 -12 620 -12Q670 -13 719 -14Q769 -14 819 -14Q869 -13 919 -11Q968 -8 1018 -4Q1068 1 1118 4Q1167 6 1217 5Q1267 3 1317 -2Q1367 -7 1416 -12Q1466 -17 1516 -15Q1566 -14 1615 -8Q1665 -2 1715 5Q1765 11 1814 14Q1864 17 1914 15Q1964 14 2014 11Q2063 7 2113 5Q2163 2 2213 1Q2262 1 2312 0Q2362 0 2412 -0Q2462 -0 2511 -0Q2561 -0 2611 -1Q2661 -1 2710 -1"/><text><textPath href="#by-line-small">A program by <a href="https://euans.life">Euan</a></textPath></text><use class="under" href="#by-line-small"/></svg>
     <h1 aria-label="stickers"><span class="word" aria-hidden="true"><b style="--r:-5deg;--x:-0.004em;--y:0.004em;--k:1.04;z-index:1">s</b><b style="--r:-1deg;--x:0.0em;--y:-0.02em;--k:0.98;z-index:2">t</b><b style="--r:3.5deg;--x:0.012em;--y:0.014em;--k:0.97;z-index:1">i</b><b style="--r:1deg;--x:0.004em;--y:-0.006em;--k:1.03;z-index:2">c</b><b style="--r:-4deg;--x:0.0em;--y:0.014em;--k:1.0;z-index:1">k</b><b style="--r:-0.5deg;--x:0.014em;--y:-0.012em;--k:0.97;z-index:2">e</b><b style="--r:4.5deg;--x:0.006em;--y:0.012em;--k:1.02;z-index:3">r</b><b style="--r:-2.5deg;--x:-0.012em;--y:-0.014em;--k:1.03;z-index:1">s</b></span><img class="logo" src="logo-sticker.webp" alt="" width="546" height="546" draggable="false"></h1>
+    </div>
     <div class="piles" aria-hidden="true">
       <img class="pile left" src="baked/pile-left.webp" srcset="baked/pile-left-small.webp 480w, baked/pile-left.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="1104" draggable="false">
       <img class="pile right" src="baked/pile-right.webp" srcset="baked/pile-right-small.webp 480w, baked/pile-right.webp 874w" sizes="(max-width: 760px) 240px, 38vw" alt="" width="874" height="1104" draggable="false">
@@ -108,16 +108,19 @@
       <img class="live" data-name="sprig-holographic" data-r="-14" src="stickers/sprig-holographic.webp" srcset="baked/small-sprig-holographic.webp 168w, stickers/sprig-holographic.webp 404w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="404" height="163" draggable="false" style="right:calc(1.463 * var(--u));bottom:calc(-0.018 * var(--u) + var(--lift));width:calc(1.574 * var(--u));rotate:-14deg">
       <img class="live" data-name="you-got-mail" data-r="6" src="stickers/you-got-mail.webp" srcset="baked/small-you-got-mail.webp 168w, stickers/you-got-mail.webp 544w" sizes="(max-width: 760px) 14vw, 190px" alt="" width="544" height="515" draggable="false" style="right:calc(0.686 * var(--u));bottom:calc(-0.336 * var(--u) + var(--lift));width:calc(1.028 * var(--u));rotate:6deg">
     </div>
-    <!-- put the YouTube video id in data-youtube, e.g. data-youtube="dQw4w9WgXcQ" -->
-    <div class="video" data-youtube=""><div class="soon"><svg viewBox="0 0 68 48" width="68" height="48" aria-hidden="true"><rect width="68" height="48" rx="13" fill="#f03"/><path d="M27 14v20l18-10z" fill="#fff"/></svg><p><strong>Not live, Coming soon!</strong><br>Managed by Euan Ripper</p></div></div>
-    <div class="pitch">
-      <p>Make projects. Get stickers!</p>
-      <form method="GET" action="https://forms.hackclub.com/stickers-rsvp">
-        <input type="email" name="email" placeholder="your@email.com" aria-label="Email address" aria-describedby="list-note" autocomplete="email">
-        <button type="submit">RSVP</button>
-        <span class="tip" id="list-note"><span>&#10003; Signing up puts you on our email list, you can remove yourself <a href="https://email-tools.hackclub.com/" target="_blank" rel="noreferrer">here</a>.</span></span>
-      </form>
+    <div class="journey">
+      <svg class="trek" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><path d="M130 60C130 170 200 215 262 178C318 144 268 92 238 126C208 162 300 190 420 140M580 140C680 205 850 205 868 60"/></svg>
+      <ol class="steps">
+        <li style="--r:-2deg;--i:0"><b aria-hidden="true">1</b><span>Join a community, <br>make friends</span><img src="stickers/orpheus-and-heidi-snuggle.webp" alt="" style="--r:7deg"></li>
+        <li style="--r:1.4deg;--i:1"><b aria-hidden="true">2</b><span>Learn new skills, <br>build projects</span><img src="stickers/soldering.webp" alt="" style="--r:-6deg"></li>
+        <li style="--r:-1.2deg;--i:2"><b aria-hidden="true">3</b><span>Get free prizes <br>and certifications</span><img src="stickers/trashbeard.webp" alt="" style="--r:5deg"></li>
+      </ol>
     </div>
+    <div class="pitch">
+      <a class="go" href="/auth/start">Start</a>
+      <a class="cert-peek" href="/certificate.html" aria-haspopup="dialog" aria-label="Get a certificate: see an example"><img src="/certificate-demo-small.webp" alt="" width="560" height="396" draggable="false"><span>Get a certificate</span></a>
+    </div>
+    <a class="scroll-on" href="#how"><span>Scroll</span><svg viewBox="0 0 32 18" width="32" height="18" fill="none" aria-hidden="true"><path d="M3 4C8 7 12 11 16 15C20 11 24 7 29 3"/></svg></a>
   </section>
 
   <section class="how" id="how" aria-label="How it works">
@@ -131,7 +134,7 @@
 </div>
 </div>
 </div>
-    <article><img class="photo" decoding="async" src="baked/photo-screen.webp" alt="A laptop showing a guide slide: Let's make a repo!" width="1100" height="1017" loading="lazy"><h2>We'll teach you how to make your first project</h2><p>Never coded before? Start with a guide made by Hack Clubbers, then build anything you like.</p><p class="links"><a href="https://docs.google.com/presentation/d/1Bvlc6PLaPOWEu_K9H2rqyYPyxSbU_-iYkh6T2AW9Kf4/edit">Open these slides</a><a href="https://guides.hackclub.com">See all the guides</a></p></article>
+    <article><img class="photo" decoding="async" src="baked/photo-screen.webp" alt="A laptop showing a guide slide: Let's make a repo!" width="1100" height="1017" loading="lazy"><h2>We'll teach you how to make your first project</h2><p>Never coded before? Start with a guide made by Hack Clubbers, then build anything you like.</p><p class="links"><a href="https://docs.google.com/presentation/d/1Bvlc6PLaPOWEu_K9H2rqyYPyxSbU_-iYkh6T2AW9Kf4/edit">Open these slides</a><a href="/guides/">See all the guides</a></p></article>
     <article>
       <img class="photo" decoding="async" src="baked/photo-lid.webp" alt="A laptop covered in Hack Club stickers" width="1100" height="811" loading="lazy">
       <h2>Your laptop can look like this</h2>
@@ -178,13 +181,12 @@
         <h2>Start here:</h2>
         <p>It will take 3 minutes to get set up, and once you're in, you join a network of 100k technical teenagers from around the world who are already building!</p>
       </div>
-      <form class="join" method="GET" action="https://forms.hackclub.com/stickers-rsvp">
-        <h3>Sign up</h3>
-        <input type="email" name="email" placeholder="you@example.com" aria-label="Email address" autocomplete="email" required>
-        <button type="submit">Sign up</button>
-        <p>&#10003; Signing up puts you on our email list, you can remove yourself <a href="https://email-tools.hackclub.com/" target="_blank" rel="noreferrer">here</a>.</p>
+      <div class="join">
+        <h3>Ready?</h3>
+        <a class="go" href="/auth/start">Start</a>
+        <p>Already set up? <a href="/auth/login">Sign in</a>.</p>
         <p>You can always <a href="https://hackclub.com/privacy-and-terms/" target="_blank" rel="noreferrer">view our privacy policy</a>.</p>
-      </form>
+      </div>
     </article>
   </section>
 
@@ -194,7 +196,7 @@
     <div class="answers">
       <details open><summary>Why stickers?</summary><p>We believe every Hack Clubber should have access to free and high-quality stickers. This program lets you choose what stickers you receive, so you get the ones you actually want.</p></details>
       <details><summary>How do I get tokens?</summary><p>Ship creative, unique, high-quality projects through our dashboard and you'll receive a set amount of tokens per hour shipped. If your projects are REALLY cool, you might even get a token boost from your reviewer.</p></details>
-      <details><summary>What are sticker boxes?</summary><p>Our plan to bring monthly subscriptions to the YSWS model (lol). Every month in the shop, 10 hours' worth of tokens buys one sticker box with exclusive stickers, signed postcards, and more Hack Club goodies.</p></details>
+      <details><summary>For how long is this running?</summary><p>There is no planned end - I will keep this running for the foreseeable future.</p></details>
       <details><summary>Is this free?</summary><p>Yep, completely free! All it takes is your hard work and creativity. We'll also cover shipping (except customs fees).</p></details>
       <details><summary>Who is eligible?</summary><p>You need to be between the ages of 13 and 18.</p></details>
       <details><summary>Can I put stickers on my forehead?</summary><p>Legally, we can't stop you, and truthfully, we don't want to.</p></details>
@@ -222,6 +224,20 @@
     <img class="peel-me" src="baked/peel-me.webp" alt="Peel me!" width="840" height="400" loading="lazy" draggable="false">
   </section>
 </main>
+<dialog class="cert-show" aria-labelledby="cert-title">
+  <img src="/certificate-demo.webp" alt="An example certificate. It says Orpheus Dinosaur designed, built and shipped a project called Dino Dash, and has a wax seal, a signature and a QR code." width="1800" height="1273" loading="lazy">
+  <div class="about">
+    <h2 id="cert-title">You can get a certificate</h2>
+    <p>Build a project and ship it. Once a reviewer approves it, you get a certificate with your name and your project on it.</p>
+    <ul>
+      <li>It shows what you made and how many hours you spent on it</li>
+      <li>Anyone can scan the QR code to check it's real</li>
+      <li>It's free, and you can print it or save it as a PDF</li>
+    </ul>
+    <a class="go" href="/auth/start">Start</a>
+  </div>
+  <form method="dialog"><button class="shut-it" autofocus aria-label="Close">&times;</button></form>
+</dialog>
 
 <canvas id="peel" aria-hidden="true"></canvas>
 

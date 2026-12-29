@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a personal website - Hack Club Stickers</title>
+<meta name="description" content="Build your own website with HTML, CSS and JavaScript, and put it online for free.">
+<meta name="theme-color" content="#dfe3e8">
+<link rel="icon" href="/logo.webp">
+<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pages.css">
+<script type="module" src="/guide.js"></script>
+</head>
+<body class="inner">
+
+<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+<div class="dots" aria-hidden="true"></div>
+
+<header>
+  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
+  <nav>
+    <a href="/guides/">guides</a>
+    <a href="/rewards.html">rewards</a>
+    <a class="solid" data-account href="/auth/login">sign in</a>
+  </nav>
+</header>
+
+<main class="page guide">
+  <nav aria-label="In this guide">
+    <ol>
+      <li><a href="#editor">Get a code editor</a></li>
+      <li><a href="#hackatime">Turn on Hackatime</a></li>
+      <li><a href="#github">Set up GitHub</a></li>
+      <li><a href="#html">Write the page</a></li>
+      <li><a href="#css">Make it look good</a></li>
+      <li><a href="#js">Make it do something</a></li>
+      <li><a href="#yours">Make it yours</a></li>
+      <li><a href="#online">Put it online</a></li>
+      <li><a href="#readme">Write a README</a></li>
+      <li><a href="#ai">Say how you used AI</a></li>
+      <li><a href="#ship">Ship it</a></li>
+    </ol>
+  </nav>
+  <article>
+    <img class="doodle" src="/doodles/waving.svg" alt="">
+    <h1>Make a personal website</h1>
+    <p class="lead">You'll build a page about you, with a sticker wall people can click on. Then you'll put it online for free.</p>
+    <p>You don't need to know anything yet. <a href="/guides/code/website/index.html" target="_blank">See the finished example</a>.</p>
+    <!-- include: setup.part -->
+    <section id="html">
+      <img class="doodle" src="/doodles/code.svg" alt="">
+      <h2>Write the page</h2>
+      <p>HTML is what's on the page: headings, text, lists, buttons. In VS Code, make a new file called <code>index.html</code> and put this in it:</p>
+      <div class="codebox"><span class="name">index.html</span><pre><!-- code: website/index.html --></pre></div>
+      <p>Save it, then find the file on your computer and double-click it. Your page opens in the browser!</p>
+      <p>Most things in HTML come in pairs. <code>&lt;h1&gt;</code> starts a big heading and <code>&lt;/h1&gt;</code> ends it. Change Sam's name to yours, save, and refresh the browser.</p>
+    </section>
+    <section id="css">
+      <h2>Make it look good</h2>
+      <p>CSS is how it looks. Make a second file called <code>style.css</code>, in the same folder:</p>
+      <div class="codebox"><span class="name">style.css</span><pre><!-- code: website/style.css --></pre></div>
+      <p>Each block picks something and describes it. <code>h1</code> means every big heading, <code>#wall</code> means the one thing with <code>id="wall"</code>, and <code>.sticker</code> means everything with that class.</p>
+      <p>Colours are written like <code>#2f7d4a</code>. VS Code shows a little square next to each one. Hover over it to pick another.</p>
+    </section>
+    <section id="js">
+      <h2>Make it do something</h2>
+      <p>JavaScript is what happens when people use it. Make a third file called <code>script.js</code>:</p>
+      <div class="codebox"><span class="name">script.js</span><pre><!-- code: website/script.js --></pre></div>
+      <p>Refresh and click the wall. <code>addEventListener</code> means "when this happens, do that". Here, a click makes a new sticker, puts it under your mouse, and adds one to the count.</p>
+      <p>Nothing happening? Press <kbd>F12</kbd> in your browser and open <strong>Console</strong>. Errors show up in red, with the line they came from.</p>
+    </section>
+    <section id="yours">
+      <img class="doodle" src="/doodles/drawing.png" alt="">
+      <h2>Make it yours</h2>
+      <p>This is the important part. Right now it's our website, so change it until it isn't. A few ideas:</p>
+      <ul>
+        <li>Use your own pictures as stickers instead of emojis</li>
+        <li>Remember the stickers after a refresh, using <code>localStorage</code></li>
+        <li>Add more pages: a blog, a gallery, a guestbook, a shrine to your cat</li>
+        <li>Throw the design away and make something weird. <a href="https://neocities.org/browse" target="_blank" rel="noreferrer">Neocities</a> is full of ideas</li>
+      </ul>
+      <p>When you're stuck on how to do something, <a href="https://developer.mozilla.org/en-US/docs/Learn_web_development" target="_blank" rel="noreferrer">MDN</a> explains every bit of HTML, CSS and JavaScript. Your site is public, so leave out your surname, school and address.</p>
+    </section>
+    <section id="online">
+      <h2>Put it online</h2>
+      <p>First, send your code to GitHub:</p>
+      <!-- include: publish.part -->
+      <p>Then turn on GitHub Pages, which hosts websites for free:</p>
+      <ol>
+        <li>Open your repository on GitHub and go to <strong>Settings</strong>, then <strong>Pages</strong>.</li>
+        <li>Under <strong>Branch</strong>, choose <strong>main</strong> and click <strong>Save</strong>.</li>
+        <li>Wait a minute or two, then refresh. Your link appears at the top. It looks like <code>your-username.github.io/your-project</code>.</li>
+      </ol>
+      <p>That's the link you'll ship. Send it to someone!</p>
+    </section>
+    <!-- include: finish.part -->
+  </article>
+</main>
+
+</body>
+</html>

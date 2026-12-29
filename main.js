@@ -1,3 +1,5 @@
+import './site.js';
+
 const $ = (q) => document.querySelector(q);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -6,20 +8,6 @@ const follow = (rate, dt) => 1 - Math.exp(-rate * dt);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // phones get two still photos of the laptop instead of the turn, and no peeling (see the css)
 const wide = matchMedia('(min-width: 761px)');
-
-// ---------- background clouds: a small wrapping tile, repeated 3 x 3 and stretched by css ----------
-{
-  const tile = new Image();
-  tile.onload = () => {
-    for (const cv of document.querySelectorAll('.clouds canvas')) {
-      cv.width = cv.height = tile.width * 3;
-      const c = cv.getContext('2d');
-      c.fillStyle = c.createPattern(tile, 'repeat');
-      c.fillRect(0, 0, cv.width, cv.height);
-    }
-  };
-  tile.src = 'baked/cloud.webp';
-}
 
 // ---------- laptop: a pre-rendered turn, scrubbed like a video by the scroll position ----------
 const laptop = $('#laptop'), lid = $('#lid'), spinCanvas = $('#spin');
@@ -179,12 +167,6 @@ const startSpin = () => {
 if (document.readyState === 'complete') startSpin();
 else addEventListener('load', startSpin);
 
-// ---------- header video ----------
-{
-  const video = $('.video'), id = video.dataset.youtube;
-  if (id) video.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0" title="Hack Club Stickers video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`;
-}
-
 // ---------- mailer: opens, loads, shuts, gets stamped, turns over, flies off, and a new one pops in ----------
 {
   const mail = $('.mail');
@@ -227,3 +209,31 @@ new IntersectionObserver(([e], io) => {
 
 // peel.js reads these as live bindings
 export { $, clamp, lerp, ease, follow, calm, laptop, lid, spin, at, spun, spinning, lidMatrix };
+
+// ---------- the scroll nudge: only while you are at the top ----------
+{
+  const nudge = () => $('.scroll-on').classList.toggle('gone', scrollY > 40);
+  addEventListener('scroll', nudge, { passive: true });
+  nudge();
+}
+
+// ---------- the example certificate: grows out of its thumbnail into a dialog ----------
+{
+  const peek = $('.cert-peek'), show = $('.cert-show'), big = show.querySelector('img');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const load = () => { big.loading = 'eager'; };
+  peek.addEventListener('pointerenter', load, { once: true });
+  peek.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // opening it in a new tab still works
+    e.preventDefault();
+    load();
+    const from = peek.querySelector('img').getBoundingClientRect();
+    show.showModal();
+    if (still.matches) return;
+    const to = big.getBoundingClientRect();
+    const move = `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width}) rotate(4deg)`;
+    big.animate([{ transform: move }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1)' });
+  });
+  // a click on the dark area around it closes it
+  show.addEventListener('click', (e) => e.target === show && show.close());
+}

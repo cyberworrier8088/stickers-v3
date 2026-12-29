@@ -1,0 +1,38 @@
+    <section id="editor">
+      <img class="doodle" src="/doodles/programmer.png" alt="">
+      <h2>Get a code editor</h2>
+      <p>A code editor is where you write code. We'll use VS Code, which is free.</p>
+      <ol>
+        <li>Download it from <a href="https://code.visualstudio.com/download" target="_blank" rel="noreferrer">code.visualstudio.com</a> and install it.</li>
+        <li>Make a new folder on your computer for this project. Give it a real name, like <code>sticker-catcher</code>, because Hackatime uses the folder's name.</li>
+        <li>In VS Code, choose <strong>File</strong>, then <strong>Open Folder</strong>, and pick that folder.</li>
+      </ol>
+      <div class="tip-box"><p>Can't install things on your computer? Use <a href="https://github.com/codespaces" target="_blank" rel="noreferrer">GitHub Codespaces</a>, which is VS Code in your browser.</p></div>
+    </section>
+
+    <section id="hackatime">
+      <img class="doodle" src="/doodles/coffee.png" alt="">
+      <h2>Turn on Hackatime</h2>
+      <p>Do this before you write any code, so all of your time counts. It's like a smart stopwatch that starts and stops when you do.</p>
+      <ol>
+        <li>Sign in at <a href="https://hackatime.hackclub.com" target="_blank" rel="noreferrer">hackatime.hackclub.com</a>.</li>
+        <li>Open the <a href="https://hackatime.hackclub.com/setup" target="_blank" rel="noreferrer">setup page</a> and follow it.</li>
+        <li>When it asks for the extension, click the squares icon on the left of VS Code, search for <strong>Hackatime Time Tracker</strong>, and install it. Get the full name right: the one just called "Hackatime" is unofficial and doesn't work.</li>
+        <li>Type in any file for a minute. Your time shows up on Hackatime a few minutes later.</li>
+      </ol>
+      <p>Not showing up? Restart VS Code first. If that doesn't fix it, ask in <strong>#hackatime-help</strong>.</p>
+    </section>
+
+    <section id="github">
+      <img class="doodle" src="/doodles/octocat.png" alt="">
+      <h2>Set up GitHub</h2>
+      <p>GitHub keeps your code online, with a history of every change. Reviewers look at your code there.</p>
+      <ol>
+        <li>Make an account at <a href="https://github.com/signup" target="_blank" rel="noreferrer">github.com</a>. Your username is public, so you might not want to use your full name.</li>
+        <li>Install <a href="https://git-scm.com/downloads" target="_blank" rel="noreferrer">Git</a>, the tool that sends your code there. The default options are fine. Restart VS Code afterwards.</li>
+        <li>In VS Code, open a terminal with <strong>Terminal</strong>, then <strong>New Terminal</strong>. Tell Git who you are, using your own GitHub username:</li>
+      </ol>
+      <div class="codebox"><pre>git config --global user.name "your-username"
+git config --global user.email "your-username@users.noreply.github.com"</pre></div>
+      <p>That email address is a stand-in from GitHub. It keeps your real one out of your public code.</p>
+    </section>

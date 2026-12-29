@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make a Slack bot - Hack Club Stickers</title>
+<meta name="description" content="Build a bot for the Hack Club Slack with Python, and keep it running for free.">
+<meta name="theme-color" content="#dfe3e8">
+<link rel="icon" href="/logo.webp">
+<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pages.css">
+<script type="module" src="/guide.js"></script>
+</head>
+<body class="inner">
+
+<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+<div class="dots" aria-hidden="true"></div>
+
+<header>
+  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
+  <nav>
+    <a href="/guides/">guides</a>
+    <a href="/rewards.html">rewards</a>
+    <a class="solid" data-account href="/auth/login">sign in</a>
+  </nav>
+</header>
+
+<main class="page guide">
+  <nav aria-label="In this guide">
+    <ol>
+      <li><a href="#editor">Get a code editor</a></li>
+      <li><a href="#hackatime">Turn on Hackatime</a></li>
+      <li><a href="#github">Set up GitHub</a></li>
+      <li><a href="#app">Create the Slack app</a></li>
+      <li><a href="#tokens">Get your two tokens</a></li>
+      <li><a href="#code">Write the bot</a></li>
+      <li><a href="#try">Try it out</a></li>
+      <li><a href="#yours">Make it yours</a></li>
+      <li><a href="#publish">Send it to GitHub</a></li>
+      <li><a href="#online">Keep it running</a></li>
+      <li><a href="#readme">Write a README</a></li>
+      <li><a href="#ai">Say how you used AI</a></li>
+      <li><a href="#ship">Ship it</a></li>
+    </ol>
+  </nav>
+  <article>
+    <img class="doodle" src="/doodles/waving.svg" alt="">
+    <h1>Make a Slack bot</h1>
+    <p class="lead">You'll build a bot that rolls dice, flips coins and answers questions when someone mentions it. Then you'll keep it running all day, for free.</p>
+    <p>It helps if you've written a little Python before. You'll need to be in the Hack Club Slack. If you aren't yet, <a href="/start.html#profile">make a profile</a> first.</p>
+    <!-- include: setup.part -->
+    <section id="app">
+      <img class="doodle" src="/doodles/driving.png" alt="">
+      <h2>Create the Slack app</h2>
+      <ol>
+        <li>Go to <a href="https://api.slack.com/apps" target="_blank" rel="noreferrer">api.slack.com/apps</a> and click <strong>Create New App</strong>.</li>
+        <li>Choose <strong>From a manifest</strong>, then pick the Hack Club workspace.</li>
+        <li>Delete the example, paste this in the JSON tab, and give your bot a better name in both places:</li>
+      </ol>
+      <div class="codebox"><pre><!-- code: bot/manifest.json --></pre></div>
+      <p>A manifest is a description of your app. This one asks for two permissions, called scopes: seeing messages that mention the bot, and sending messages. Only ask for what you need.</p>
+    </section>
+    <section id="tokens">
+      <h2>Get your two tokens</h2>
+      <ol>
+        <li>In <strong>Basic Information</strong>, scroll to <strong>App-Level Tokens</strong> and generate one with the <code>connections:write</code> scope. It starts with <code>xapp-</code>.</li>
+        <li>In <strong>Install App</strong>, install it to the workspace, then copy the <strong>Bot User OAuth Token</strong>. It starts with <code>xoxb-</code>.</li>
+      </ol>
+      <p>In your project folder, make a file called <code>.env</code> and paste them in:</p>
+      <div class="codebox"><pre>SLACK_BOT_TOKEN=xoxb-your-token&#10;SLACK_APP_TOKEN=xapp-your-token</pre></div>
+      <p>Then make a file called <code>.gitignore</code>, so these files never reach GitHub:</p>
+      <div class="codebox"><pre>.env&#10;.venv/</pre></div>
+      <div class="tip-box"><p><strong>Tokens are passwords.</strong> Anyone who has them can be your bot. Never put them in your code, a screenshot or a message. If one gets out, make a new one straight away on the same page.</p></div>
+    </section>
+    <section id="code">
+      <h2>Write the bot</h2>
+      <p>Install <a href="https://www.python.org/downloads" target="_blank" rel="noreferrer">Python</a> if you don't have it. Then open a terminal in VS Code and make a virtual environment, which is a private place for this project's packages:</p>
+      <div class="codebox"><pre>python -m venv .venv</pre></div>
+      <p>Switch it on. On Windows:</p>
+      <div class="codebox"><pre>.venv\Scripts\activate</pre></div>
+      <div class="tip-box"><p>Does Windows say that running scripts is disabled? Run <code>Set-ExecutionPolicy -Scope CurrentUser RemoteSigned</code>, answer yes, and try again. It lets you run scripts made on your own computer.</p></div>
+      <p>On a Mac or Linux (use <code>python3</code> in the command above):</p>
+      <div class="codebox"><pre>source .venv/bin/activate</pre></div>
+      <p>Make a file called <code>requirements.txt</code>, listing the packages you need:</p>
+      <div class="codebox"><pre>slack-bolt&#10;python-dotenv</pre></div>
+      <p>Install them:</p>
+      <div class="codebox"><pre>python -m pip install -r requirements.txt</pre></div>
+      <p>And now the bot, in <code>bot.py</code>:</p>
+      <div class="codebox"><span class="name">bot.py</span><pre><!-- code: bot/bot.py --></pre></div>
+      <p><code>answer</code> takes a message and works out a reply. <code>on_mention</code> runs whenever someone mentions your bot, and sends that reply in a thread.</p>
+    </section>
+    <section id="try">
+      <img class="doodle" src="/doodles/confused.svg" alt="">
+      <h2>Try it out</h2>
+      <div class="codebox"><pre>python bot.py</pre></div>
+      <p>When it says <strong>Bolt app is running!</strong>, make your own channel in Slack, like <code>#sam-bot-testing</code>. Type <code>/invite @your-bot</code>, then <code>@your-bot roll</code>.</p>
+      <p>No answer? Look at the terminal for errors, check the bot is in the channel, and check that both tokens are the right way round. Press <kbd>Ctrl</kbd> + <kbd>C</kbd> to stop it.</p>
+    </section>
+    <section id="yours">
+      <img class="doodle" src="/doodles/drawing.png" alt="">
+      <h2>Make it yours</h2>
+      <p>This is the important part. Right now it's our bot, so change it until it isn't. A few ideas:</p>
+      <ul>
+        <li>Fetch something from the internet: the weather, a space photo, today's bus times</li>
+        <li>Keep score between people, like a duel or a trivia game</li>
+        <li>Remember things, by saving them to a file or a database</li>
+        <li>Solve a problem in a channel you're in. Ask people what they want!</li>
+      </ul>
+      <p>The <a href="https://docs.slack.dev/tools/bolt-python/" target="_blank" rel="noreferrer">Bolt for Python docs</a> show buttons, menus, slash commands and more. Be nice with it: don't message people who didn't ask, and get permission before adding your bot to someone else's channel.</p>
+    </section>
+    <section id="publish">
+      <h2>Send it to GitHub</h2>
+      <p>Before you do, check that <code>.env</code> is greyed out in VS Code's file list. That means Git is ignoring it. If it isn't grey, check the spelling of <code>.gitignore</code>.</p>
+      <!-- include: publish.part -->
+    </section>
+    <section id="online">
+      <h2>Keep it running</h2>
+      <p>Your bot stops when your computer sleeps. <a href="https://hackclub.app" target="_blank" rel="noreferrer">Nest</a> is a free Linux server for Hack Clubbers, and it never sleeps.</p>
+      <ol>
+        <li>Apply at <a href="https://dashboard.hackclub.app" target="_blank" rel="noreferrer">dashboard.hackclub.app</a>. It can take up to 72 hours to be approved, so do it early. The <a href="https://guides.hackclub.app/index.php/Quickstart" target="_blank" rel="noreferrer">Nest quickstart</a> helps with the SSH key.</li>
+        <li>Connect with <code>ssh your-username@hackclub.app</code>.</li>
+        <li>Download and set up your bot, with your own GitHub username and project name:</li>
+      </ol>
+      <div class="codebox"><pre>apt update &amp;&amp; apt install -y git python3-venv nano&#10;git clone https://github.com/your-username/my-bot.git /root/my-bot&#10;cd /root/my-bot&#10;python3 -m venv .venv&#10;.venv/bin/pip install -r requirements.txt&#10;nano .env</pre></div>
+      <p>The last line opens an editor. Paste in your two tokens, because <code>.env</code> isn't on GitHub. Save with <kbd>Ctrl</kbd> + <kbd>O</kbd> and <kbd>Enter</kbd>, then leave with <kbd>Ctrl</kbd> + <kbd>X</kbd>.</p>
+      <p>Next, tell the server to start your bot and keep it going. Run <code>nano /etc/systemd/system/my-bot.service</code> and paste:</p>
+      <div class="codebox"><pre>[Unit]&#10;Description=My Slack bot&#10;Wants=network-online.target&#10;After=network-online.target&#10;&#10;[Service]&#10;WorkingDirectory=/root/my-bot&#10;ExecStart=/root/my-bot/.venv/bin/python bot.py&#10;Restart=always&#10;RestartSec=5&#10;&#10;[Install]&#10;WantedBy=multi-user.target</pre></div>
+      <p>Save it, then switch it on and check it's running:</p>
+      <div class="codebox"><pre>systemctl daemon-reload&#10;systemctl enable --now my-bot&#10;systemctl status my-bot</pre></div>
+      <p>If something's wrong, <code>journalctl -eu my-bot</code> shows what it printed. Remember to stop the copy on your own computer. When you ship, the link to try it is the link to a public channel your bot is in: right-click the channel, then <strong>Copy</strong> and <strong>Copy link</strong>.</p>
+    </section>
+    <!-- include: finish.part -->
+  </article>
+</main>
+
+</body>
+</html>

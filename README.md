@@ -1,33 +1,72 @@
 # Hack Club Stickers (v3)
 
-A new home page for [stickers.hackclub.com](https://stickers.hackclub.com). It is a plain static site: no framework, no build step and no backend.
+The site for [stickers.hackclub.com](https://stickers.hackclub.com): make projects, get stickers. It covers the home page, a walkthrough for new people, three beginner guides, projects and shipping, reviewing, and a Slack bot that ticks off a checklist.
 
-It covers the home page only. The catalog link and RSVP form go to the existing live pages. The app itself lives in [hackclub/stickers](https://github.com/hackclub/stickers).
+It runs on plain Node with SQLite. There are no packages to install and no build step.
 
 ## Run it
 
-Any static file server works. Opening `index.html` directly does not, because the page loads modules and JSON.
+You need Node 22.13 or newer.
 
 ```bash
-python -m http.server 5210
+cp .env.example .env   # then fill it in
+npm run dev
 ```
 
-Then open http://localhost:5210.
+Then open http://localhost:5210. Run the tests with `npm test`. They use stand-ins for Slack, Auth, Hackatime and GitHub.
 
-## Add the header video
+### Sign-in
 
-Put the YouTube video ID in `data-youtube=""` in `index.html`.
+Make an app in [Hack Club Auth](https://auth.hackclub.com) with the redirect URI `http://localhost:5210/auth/callback` (and the same path on the live site) and the scopes `openid profile email slack_id verification_status`. New people are sent through `/join/stickers`, which also makes their Slack account and adds them to the sticker channels.
 
-## Sign-up links and link preview
+### Slack bot
 
-- The header form and the "Sign up" box both send the email to the RSVP form. Change both in `index.html` when sign-ups open.
-- `og.png` is the picture shown when someone shares the site. The `og:image` tag points at the copy on `main` in this repo, so it works wherever the site is hosted.
+1. At [api.slack.com/apps](https://api.slack.com/apps), choose **Create New App**, **From a manifest**, and paste `slack-manifest.json`.
+2. Install it, and put the bot token in `SLACK_BOT_TOKEN`.
+
+| Scope | Why |
+| --- | --- |
+| `channels:join` | To add itself to #welcome-to-hack-club |
+| `channels:history` | To notice introductions there |
+| `channels:read` | To count the public channels someone has joined |
+| `chat:write` | To DM people when a step or a review is done |
+
+The bot asks Slack for new messages every 15 seconds, so it needs no public URL. It stores who introduced themselves and when, but never the message.
+
+### Slack tour
+
+The practice Slack is the `stickers` program in [onboarding-eng](https://github.com/christianwell/onboarding-eng). To use a local copy, set `TOUR_URL=http://localhost:5173/program/stickers`.
+
+### Rewards page
+
+The sticker list comes from Airtable. Set `AIRTABLE_PAT` (it only needs `data.records:read`), `AIRTABLE_BASE_ID` and `AIRTABLE_STICKER_DB_TABLE_ID`. The server checks for changes at most every 10 minutes, when someone opens the page, and keeps its own copy of the list and the pictures in the data folder. Rows need a name and a picture; rows marked "Not a sticker" are left out. Without Airtable, the page shows the stickers in `stickers/`.
+
+The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to a number to show a price.
+
+### Reviewing
+
+People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project, except on localhost.
+
+## Hosting
+
+Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everything that needs backing up is in `DATA_DIR`: the database and screenshots. Run one copy at a time, because the database is a local file.
+
+## Link preview
+
+`og.png` is the picture shown when someone shares the site. The `og:image` tag points at the copy on `main` in this repo, so it works wherever the site is hosted.
 
 ## What's where
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `style.css` | The page |
+| `index.html`, `style.css` | The home page. `style.css` also has the fonts, colours and header for every page |
+| `site.js`, `pages.css` | Shared by all the other pages |
+| `start.html` | The walkthrough |
+| `checklist.js` | The checklist, on the walkthrough and dashboard |
+| `dashboard.html`, `project.html`, `review.html` | Your projects, the project form, and the reviewers' queue |
+| `guides/` | The guides. `*.part` files are sections they share, and `code/` has the code they show |
+| `doodles/` | Orpheus drawings, with credits |
+| `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |
 | `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
 | `peel.js` | Sticker peeling and the draggable title letters. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |

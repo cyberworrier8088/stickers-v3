@@ -251,7 +251,7 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 
-const isUi = (el) => el instanceof Element && el.closest('a, button, input, form, .video, details');
+const isUi = (el) => el instanceof Element && el.closest('a, button, input, form, .steps, details, dialog');
 
 function grab(x, y) {
   if (!peel || landing) return false;

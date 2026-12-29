@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make your first game - Hack Club Stickers</title>
+<meta name="description" content="Build a game with Python and Pygame that anyone can play in their browser.">
+<meta name="theme-color" content="#dfe3e8">
+<link rel="icon" href="/logo.webp">
+<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/pages.css">
+<script type="module" src="/guide.js"></script>
+</head>
+<body class="inner">
+
+<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+<div class="dots" aria-hidden="true"></div>
+
+<header>
+  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
+  <nav>
+    <a href="/guides/">guides</a>
+    <a href="/rewards.html">rewards</a>
+    <a class="solid" data-account href="/auth/login">sign in</a>
+  </nav>
+</header>
+
+<main class="page guide">
+  <nav aria-label="In this guide">
+    <ol>
+      <li><a href="#editor">Get a code editor</a></li>
+      <li><a href="#hackatime">Turn on Hackatime</a></li>
+      <li><a href="#github">Set up GitHub</a></li>
+      <li><a href="#python">Install Python</a></li>
+      <li><a href="#window">Open a window</a></li>
+      <li><a href="#basket">Move the basket</a></li>
+      <li><a href="#game">Make it a game</a></li>
+      <li><a href="#yours">Make it yours</a></li>
+      <li><a href="#online">Put it online</a></li>
+      <li><a href="#readme">Write a README</a></li>
+      <li><a href="#ai">Say how you used AI</a></li>
+      <li><a href="#ship">Ship it</a></li>
+    </ol>
+  </nav>
+  <article>
+    <img class="doodle" src="/doodles/waving.svg" alt="">
+    <h1>Make your first game</h1>
+    <p class="lead">You'll build a game where you catch falling stickers in a basket. Then you'll turn it into a web page, so anyone can play it.</p>
+    <p>You don't need to know Python yet. The game grows in three steps, and it runs after every one.</p>
+    <!-- include: setup.part -->
+    <section id="python">
+      <h2>Install Python and Pygame</h2>
+      <ol>
+        <li>Get Python from <a href="https://www.python.org/downloads" target="_blank" rel="noreferrer">python.org</a>. On Windows, if the installer offers to <strong>add Python to PATH</strong>, say yes.</li>
+        <li>In VS Code, install the <strong>Python</strong> extension by Microsoft, then open a new terminal.</li>
+        <li>Install Pygame and Pygbag. Pygbag turns your game into a web page later on.</li>
+      </ol>
+      <div class="codebox"><pre>python -m pip install pygame-ce pygbag</pre></div>
+      <p>On a Mac or Linux, type <code>python3</code> wherever we write <code>python</code>. We use <code>pygame-ce</code>, the community edition. In your code it's still just called <code>pygame</code>.</p>
+      <div class="tip-box"><p>Does it say "externally managed environment"? Run <code>python3 -m venv .venv</code> and then <code>source .venv/bin/activate</code>, and try again. Add <code>.venv</code> to a file called <code>.gitignore</code>, so it stays off GitHub.</p></div>
+    </section>
+    <section id="window">
+      <img class="doodle" src="/doodles/pygame.png" alt="">
+      <h2>Open a window</h2>
+      <p>Make a file called <code>main.py</code>. It has to have that name for the web version to work.</p>
+      <div class="codebox"><span class="name">main.py</span><pre><!-- code: game/step1.py --></pre></div>
+      <p>Run it from the terminal:</p>
+      <div class="codebox"><pre>python main.py</pre></div>
+      <p>You should get an empty grey window. It's not much, but it's how every game works: a loop that runs 60 times a second. Each time round, it checks what the player did, then draws the screen again.</p>
+      <p>The <code>asyncio</code> lines are there for the browser. They give it a moment to breathe on each turn of the loop.</p>
+    </section>
+    <section id="basket">
+      <h2>Move the basket</h2>
+      <p>Replace everything in <code>main.py</code> with this:</p>
+      <div class="codebox"><span class="name">main.py</span><pre><!-- code: game/step2.py --></pre></div>
+      <p>Run it again and use the arrow keys. A <code>Rect</code> is a rectangle with a position and a size. <code>clamp_ip</code> stops it from leaving the screen.</p>
+      <p>Positions start in the top left corner, so a bigger <code>x</code> is further right and a bigger <code>y</code> is further <em>down</em>.</p>
+    </section>
+    <section id="game">
+      <h2>Make it a game</h2>
+      <p>Now for stickers to catch, a score, and a way to lose:</p>
+      <div class="codebox"><span class="name">main.py</span><pre><!-- code: game/main.py --></pre></div>
+      <p>The new parts:</p>
+      <ul>
+        <li><code>new_sticker()</code> makes a sticker with a random position, speed and colour.</li>
+        <li><code>stickers</code> is a list of all the ones falling right now. Each turn of the loop moves every one of them down a little.</li>
+        <li><code>collidepoint</code> asks "is this point inside the basket?". If it is, you score.</li>
+      </ul>
+    </section>
+    <section id="yours">
+      <img class="doodle" src="/doodles/drawing.png" alt="">
+      <h2>Make it yours</h2>
+      <p>This is the important part. Right now it's our game, so change it until it isn't. A few ideas:</p>
+      <ul>
+        <li>Draw your own sprites and load them with <code>pygame.image.load</code></li>
+        <li>Make it speed up as your score goes up</li>
+        <li>Add bombs you shouldn't catch, or a rare sticker worth ten points</li>
+        <li>Add sound. Use <code>.ogg</code> files, because they work in the browser</li>
+        <li>Keep the loop and make a completely different game</li>
+      </ul>
+      <p>The <a href="https://pyga.me/docs" target="_blank" rel="noreferrer">Pygame docs</a> list everything it can do.</p>
+    </section>
+    <section id="online">
+      <h2>Put it online</h2>
+      <p>People are much more likely to play your game if they don't have to install Python. Go to the folder <em>above</em> your project, and run Pygbag with your folder's name:</p>
+      <div class="codebox"><pre>cd ..
+python -m pygbag sticker-catcher</pre></div>
+      <p>Open <a href="http://localhost:8000" target="_blank" rel="noreferrer">localhost:8000</a> and wait for it to load. The first time is slow. Click the page to start. When you've finished testing, press <kbd>Ctrl</kbd> + <kbd>C</kbd> in the terminal.</p>
+      <p>Pygbag has put the web version in <code>build/web</code>, inside your project. Rename that <code>web</code> folder to <code>docs</code> and move it into your project folder, next to <code>main.py</code>. Then add a file called <code>.gitignore</code> containing one line:</p>
+      <div class="codebox"><pre>build/</pre></div>
+      <p>Now send it all to GitHub:</p>
+      <!-- include: publish.part -->
+      <p>Last step: turn on GitHub Pages, which hosts it for free.</p>
+      <ol>
+        <li>Open your repository on GitHub and go to <strong>Settings</strong>, then <strong>Pages</strong>.</li>
+        <li>Under <strong>Branch</strong>, choose <strong>main</strong>, change the folder from <strong>/ (root)</strong> to <strong>/docs</strong>, and click <strong>Save</strong>.</li>
+        <li>Wait a minute or two, then refresh. Your link appears at the top.</li>
+      </ol>
+      <p>Changed the game? Run Pygbag again and replace the <code>docs</code> folder with the new one.</p>
+    </section>
+    <!-- include: finish.part -->
+  </article>
+</main>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+      <ol>
+        <li>In VS Code, click the branch icon on the left (<strong>Source Control</strong>).</li>
+        <li>Click <strong>Publish to GitHub</strong> and sign in when it asks.</li>
+        <li>Choose the <strong>public</strong> option, so reviewers can see it.</li>
+      </ol>
+      <p>From now on, whenever something works, save it to GitHub: write a short message in the Source Control box, like "add score", then click <strong>Commit</strong> and <strong>Sync Changes</strong>. Little and often is best.</p>

@@ -1,0 +1,6 @@
+[
+  { "name": "Soldering iron", "text": "The first tool you need for hardware. Fix things, build keyboards, make your own circuit boards.", "art": "soldering", "tokens": null },
+  { "name": "AI credits", "text": "A grant to spend on the AI tools or API you're building with.", "art": "macintosh", "tokens": null },
+  { "name": "Microcontroller board grant", "text": "A tiny computer for lights, sensors, robots and gadgets.", "art": "orpheus-skateboarding-pcb", "tokens": null },
+  { "name": "Domain name", "text": "Your own address on the internet for a year, for the website you just made.", "art": "horizon-computer", "tokens": null }
+]

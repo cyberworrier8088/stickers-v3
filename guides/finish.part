@@ -1,0 +1,56 @@
+    <section id="readme">
+      <img class="doodle" src="/doodles/readme.svg" alt="">
+      <h2>Write a README</h2>
+      <p>A README is the front page of your code. It's the first thing people see on GitHub, and you need one to ship. Make a file called <code>README.md</code> and start from this:</p>
+      <div class="codebox"><pre># Project name
+
+One or two sentences: what is it, and why did you make it?
+
+**Try it here:** https://...
+
+![Screenshot](screenshot.png)
+
+## How to use it
+
+What should someone click, press or type?
+
+## How to run it yourself
+
+1. Download the code
+2. ...
+
+## How I made it
+
+What did you use? What was hard? What would you add next?
+
+## AI use
+
+What did you use AI for? If you didn't, say so.</pre></div>
+      <p>Write it in your own words. Three honest sentences beat a page of filler. To add the screenshot, save a picture as <code>screenshot.png</code> in your project folder.</p>
+    </section>
+
+    <section id="ai">
+      <img class="doodle" src="/doodles/robot.png" alt="">
+      <h2>Say how you used AI</h2>
+      <p>AI use is totally fine. Lying about it is not, and will get your project rejected.</p>
+      <p>The project form has a section for this. Pick none, some or most, then say which tools you used and what for. Good answers are specific:</p>
+      <ul>
+        <li>"Copilot autocomplete was on the whole time. I wrote the game rules myself."</li>
+        <li>"ChatGPT helped me find a bug in the collision code, and explained why it happened."</li>
+        <li>"Claude wrote the first version of the CSS. I changed the colours and layout."</li>
+      </ul>
+      <p>Keep notes as you go, so you aren't trying to remember at the end. And make sure you understand the code you ship. If you don't, ask the AI to explain it, or ask in <strong>#stickers-help</strong>.</p>
+    </section>
+
+    <section id="ship">
+      <img class="doodle" src="/doodles/rocket.png" alt="">
+      <h2>Ship it</h2>
+      <p>Shipping is finishing something and letting people use it. Check that:</p>
+      <ul>
+        <li>your link works in a private browser window, where you aren't signed in to anything</li>
+        <li>your GitHub repository is public and has a README</li>
+        <li>you've changed enough that it's yours, and not just this guide</li>
+      </ul>
+      <p>Then add your links, a screenshot, your Hackatime project and your AI use, and press <strong>Ship it</strong>. A reviewer looks at every project, so it might take around a week. We'll message you on Slack.</p>
+      <div class="row"><a class="btn red" href="/project.html">Add your project</a><a class="btn plain" href="/guides/">More guides</a></div>
+    </section>
