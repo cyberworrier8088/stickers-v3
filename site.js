@@ -40,25 +40,47 @@ export async function api(path, { method = 'GET', body } = {}) {
   const raw = body instanceof Blob;
   let res;
   try {
-    res = await fetch(`/api/${path}`, { method, body: body && !raw ? JSON.stringify(body) : body, headers: body && !raw ? { 'content-type': 'application/json' } : {} });
+    res = await fetch(`/api/${path}`, {
+      method,
+      body: body && !raw ? JSON.stringify(body) : body,
+      headers: body && !raw ? { 'content-type': 'application/json' } : {},
+    });
   } catch {
     throw new ApiError("We can't reach the server. Check your connection and try again.", 0);
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(data.error || 'Something went wrong. Try again in a minute.', res.status, data.fields);
+  if (!res.ok)
+    throw new ApiError(
+      data.error || 'Something went wrong. Try again in a minute.',
+      res.status,
+      data.fields
+    );
   return data;
 }
 
-export const signInUrl = (kind = 'login', next = location.pathname + location.search + location.hash) => `/auth/${kind}?next=${encodeURIComponent(next)}`;
+export const signInUrl = (
+  kind = 'login',
+  next = location.pathname + location.search + location.hash
+) => `/auth/${kind}?next=${encodeURIComponent(next)}`;
 export const hours = (seconds) => {
   const m = Math.round(seconds / 60);
   return m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`;
 };
-export const day = (ms) => new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-export const STATUS = { draft: 'Draft', shipped: 'Waiting for review', changes: 'Needs changes', approved: 'Approved', rejected: 'Rejected' };
+export const day = (ms) =>
+  new Date(ms).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+export const STATUS = {
+  draft: 'Draft',
+  shipped: 'Waiting for review',
+  changes: 'Needs changes',
+  approved: 'Approved',
+  rejected: 'Rejected',
+};
 
 /** The signed-in person, or null */
-export const me = api('me').then((r) => r.user, () => null);
+export const me = api('me').then(
+  (r) => r.user,
+  () => null
+);
 
 me.then((user) => {
   // the home page skips its opening animation for people who are signed in, and remembers so it knows before it draws
@@ -66,7 +88,9 @@ me.then((user) => {
   try {
     if (user) localStorage.signedIn = 1;
     else localStorage.removeItem('signedIn');
-  } catch { /* storage is turned off */ }
+  } catch {
+    /* storage is turned off */
+  }
   for (const a of document.querySelectorAll('[data-account]')) {
     a.textContent = user ? 'your projects' : 'sign in';
     a.href = user ? '/dashboard.html' : signInUrl('login', '/dashboard.html');
@@ -74,8 +98,14 @@ me.then((user) => {
   // no need to ask someone who is signed in to sign up
   if (user) {
     const pitch = document.querySelector('.pitch');
-    pitch?.replaceChildren(el('a.go', { href: '/dashboard.html' }, 'Your projects'), pitch.querySelector('.cert-peek'));
-    document.querySelector('.cert-show .go')?.replaceWith(el('a.go', { href: '/dashboard.html' }, 'Your projects'));
+    pitch?.replaceChildren(
+      el('a.go', { href: '/dashboard.html' }, 'Your projects'),
+      pitch.querySelector('.cert-peek')
+    );
+    document
+      .querySelector('.cert-show .go')
+      ?.replaceWith(el('a.go', { href: '/dashboard.html' }, 'Your projects'));
   }
-  if (user?.reviewer) document.querySelector('header nav')?.prepend(el('a', { href: '/review.html' }, 'review'));
+  if (user?.reviewer)
+    document.querySelector('header nav')?.prepend(el('a', { href: '/review.html' }, 'review'));
 });

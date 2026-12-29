@@ -30,7 +30,8 @@ document.addEventListener('pointermove', (e) => {
 /** The dots ripple out from where it was stuck down, as on the home page */
 function ripple(el) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const box = el.getBoundingClientRect(), ring = document.createElement('div');
+  const box = el.getBoundingClientRect(),
+    ring = document.createElement('div');
   ring.className = 'ripple';
   ring.style.left = `${box.left + box.width / 2 + scrollX}px`;
   ring.style.top = `${box.top + box.height / 2 + scrollY}px`;

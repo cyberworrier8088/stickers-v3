@@ -14,7 +14,10 @@ export function isIntro(m) {
 
 export function createSlack({ config, db, fetch, log = console, onIntro = () => {} }) {
   const on = Boolean(config.slackToken);
-  let timer, stopped = false, joined = false, quietUntil = 0;
+  let timer,
+    stopped = false,
+    joined = false,
+    quietUntil = 0;
 
   async function api(method, params = {}) {
     if (!on) throw new Error('SLACK_BOT_TOKEN is not set');
@@ -30,7 +33,8 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
       throw new Error('ratelimited');
     }
     const body = await res.json();
-    if (!body.ok) throw new Error(`${method}: ${body.error}${body.needed ? ` (needs ${body.needed})` : ''}`);
+    if (!body.ok)
+      throw new Error(`${method}: ${body.error}${body.needed ? ` (needs ${body.needed})` : ''}`);
     return body;
   }
 
@@ -40,11 +44,19 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
       await api('conversations.join', { channel: config.introChannel });
       joined = true;
     }
-    const since = db.get("SELECT value FROM meta WHERE key = 'intros_read_to'")?.value ?? String(Date.now() / 1000 - FIRST_LOOK_BACK);
-    let cursor = '', newest = since;
+    const since =
+      db.get("SELECT value FROM meta WHERE key = 'intros_read_to'")?.value ??
+      String(Date.now() / 1000 - FIRST_LOOK_BACK);
+    let cursor = '',
+      newest = since;
     const found = [];
     do {
-      const page = await api('conversations.history', { channel: config.introChannel, oldest: since, limit: '200', ...(cursor && { cursor }) });
+      const page = await api('conversations.history', {
+        channel: config.introChannel,
+        oldest: since,
+        limit: '200',
+        ...(cursor && { cursor }),
+      });
       for (const m of page.messages) {
         if (Number(m.ts) > Number(newest)) newest = m.ts;
         if (isIntro(m)) found.push(m);
@@ -53,8 +65,14 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
     } while (cursor);
     // saved together at the end, so a failure half way just means reading it again
     const fresh = db.tx(() => {
-      const added = found.filter((m) => db.run('INSERT OR IGNORE INTO intros (slack_id, ts) VALUES (?, ?)', m.user, m.ts).changes);
-      db.run("INSERT INTO meta (key, value) VALUES ('intros_read_to', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", newest);
+      const added = found.filter(
+        (m) =>
+          db.run('INSERT OR IGNORE INTO intros (slack_id, ts) VALUES (?, ?)', m.user, m.ts).changes
+      );
+      db.run(
+        "INSERT INTO meta (key, value) VALUES ('intros_read_to', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value",
+        newest
+      );
       return added;
     });
     for (const m of fresh) await onIntro(m.user);
@@ -62,9 +80,16 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
 
   /** How many public channels someone chose to join, beyond the ones they were put in */
   async function extraChannels(slackId) {
-    let cursor = '', count = 0;
+    let cursor = '',
+      count = 0;
     do {
-      const page = await api('users.conversations', { user: slackId, types: 'public_channel', exclude_archived: 'true', limit: '200', ...(cursor && { cursor }) });
+      const page = await api('users.conversations', {
+        user: slackId,
+        types: 'public_channel',
+        exclude_archived: 'true',
+        limit: '200',
+        ...(cursor && { cursor }),
+      });
       count += page.channels.filter((c) => !config.autoChannels.has(c.id)).length;
       cursor = page.response_metadata?.next_cursor || '';
     } while (cursor && count < config.channelsWanted);
@@ -93,9 +118,15 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
   }
 
   return {
-    on, readIntros, extraChannels, dm,
+    on,
+    readIntros,
+    extraChannels,
+    dm,
     async start() {
-      if (!on) return log.warn('Slack bot is off: set SLACK_BOT_TOKEN to check introductions and channels');
+      if (!on)
+        return log.warn(
+          'Slack bot is off: set SLACK_BOT_TOKEN to check introductions and channels'
+        );
       try {
         const me = await api('auth.test');
         log.log(`Slack bot running as @${me.user} in ${me.team}`);
@@ -104,9 +135,13 @@ export function createSlack({ config, db, fetch, log = console, onIntro = () => 
       }
       loop();
     },
-    stop() { stopped = true; clearTimeout(timer); },
+    stop() {
+      stopped = true;
+      clearTimeout(timer);
+    },
   };
 }
 
 /** Text from people goes into DMs, so keep it from turning into pings or links */
-export const escapeSlack = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeSlack = (s) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

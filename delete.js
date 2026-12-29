@@ -12,18 +12,33 @@ export function askDelete({ id, name, status }) {
     let gone = false;
     const problem = el('p.problem', { role: 'alert', hidden: true });
     const yes = el('button.btn.red', { type: 'button' }, 'Delete it');
-    const no = el('button.btn.plain', { type: 'button', autofocus: true, onclick: () => box.close() }, 'Keep it');
-    const box = el('dialog.sheet.ask', { 'aria-labelledby': 'ask-title', onclose: () => { box.remove(); done(gone); } },
+    const no = el(
+      'button.btn.plain',
+      { type: 'button', autofocus: true, onclick: () => box.close() },
+      'Keep it'
+    );
+    const box = el(
+      'dialog.sheet.ask',
+      {
+        'aria-labelledby': 'ask-title',
+        onclose: () => {
+          box.remove();
+          done(gone);
+        },
+      },
       el('h2', { id: 'ask-title' }, `Delete ${name}?`),
       el('p', {}, WHAT[status] ? `${WHAT[status]} ` : '', "You can't undo this."),
-      problem, el('div.row', {}, yes, no));
+      problem,
+      el('div.row', {}, yes, no)
+    );
     yes.addEventListener('click', async () => {
       yes.disabled = true;
       problem.hidden = true;
       try {
         await api(`projects/${id}`, { method: 'DELETE' });
       } catch (e) {
-        if (e.status !== 404) { // 404: already deleted, in another tab
+        if (e.status !== 404) {
+          // 404: already deleted, in another tab
           problem.textContent = e.message;
           problem.hidden = false;
           yes.disabled = false;

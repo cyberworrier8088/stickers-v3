@@ -8,7 +8,9 @@ export function createHackatime({ config, fetch }) {
   async function projects(slackId) {
     if (!slackId) return { state: 'missing', projects: [] };
     try {
-      const since = config.programStart ? `?start_date=${encodeURIComponent(config.programStart)}` : '';
+      const since = config.programStart
+        ? `?start_date=${encodeURIComponent(config.programStart)}`
+        : '';
       const res = await get(`${encodeURIComponent(slackId)}/projects/details${since}`);
       if (res.status === 404) return { state: 'missing', projects: [] };
       if (res.status === 403) return { state: 'private', projects: [] };
@@ -17,7 +19,10 @@ export function createHackatime({ config, fetch }) {
       // whatever they worked on last comes first
       const last = (p) => Date.parse(p.most_recent_heartbeat) || 0;
       projects.sort((a, b) => last(b) - last(a));
-      return { state: 'ok', projects: projects.map((p) => ({ name: p.name, seconds: p.total_seconds || 0 })) };
+      return {
+        state: 'ok',
+        projects: projects.map((p) => ({ name: p.name, seconds: p.total_seconds || 0 })),
+      };
     } catch {
       return { state: 'down', projects: [] };
     }

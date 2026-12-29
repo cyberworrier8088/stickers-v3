@@ -1,59 +1,95 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your projects - Hack Club Stickers</title>
-<meta name="description" content="Your checklist, projects and tokens.">
-<meta name="theme-color" content="#dfe3e8">
-<link rel="icon" href="/logo.webp">
-<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
-<script type="module" src="/dashboard.js"></script>
-</head>
-<body class="inner">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your projects - Hack Club Stickers</title>
+    <meta name="description" content="Your checklist, projects and tokens." />
+    <meta name="theme-color" content="#dfe3e8" />
+    <link rel="icon" href="/logo.webp" />
+    <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="module" src="/dashboard.js"></script>
+  </head>
+  <body class="inner">
+    <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="dots" aria-hidden="true"></div>
 
-<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
-<div class="dots" aria-hidden="true"></div>
+    <header>
+      <a class="flag" href="/"
+        ><img src="/flag.svg" alt="Stickers home" width="140" height="79"
+      /></a>
+      <nav>
+        <a href="/guides/">guides</a>
+        <a href="/rewards.html">rewards</a>
+        <a class="solid" data-account href="/auth/login">sign in</a>
+      </nav>
+    </header>
 
-<header>
-  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
-  <nav>
-    <a href="/guides/">guides</a>
-    <a href="/rewards.html">rewards</a>
-    <a class="solid" data-account href="/auth/login">sign in</a>
-  </nav>
-</header>
-
-<main class="page">
-  <div class="top">
-    <h1 id="hello">Your projects</h1>
-    <div class="tokens" id="tokens" hidden><b></b><span></span></div>
-  </div>
-  <p class="problem" id="problem" role="alert" hidden></p>
-  <div id="signed-out" hidden>
-    <p class="lead">Sign in to see your projects.</p>
-    <div class="row"><a class="btn red" href="/auth/login">Sign in</a><a class="btn plain" href="/start.html">I'm new here</a></div>
-  </div>
-  <div id="signed-in" hidden>
-    <div class="desk">
-      <section class="sheet">
-        <div class="top" style="margin-bottom:1.2rem"><h2 style="margin:0">Projects</h2><a class="btn red" href="/project.html">New project</a></div>
-        <ul class="projects" id="projects"></ul>
-      </section>
-      <section class="sheet"><h2>First steps</h2><div data-checklist="fold"></div></section>
-    </div>
-    <section style="margin-top:4rem">
-      <h2>Make something</h2>
-      <ul class="picks">
-      <li><a href="/guides/website.html"><img src="/stickers/horizon-computer.webp" alt=""><h3>A personal website</h3><p>HTML, CSS and JavaScript. Yours to decorate however you like, and online by the end.</p><span class="quiet">Good first pick</span></a></li>
-      <li><a href="/guides/pygame.html"><img src="/stickers/arcade.webp" alt=""><h3>Your first game</h3><p>Python and Pygame. Catch falling stickers, then change the rules and make it your own.</p><span class="quiet">Plays in the browser</span></a></li>
-      <li><a href="/guides/slack-bot.html"><img src="/stickers/wrangler-roses.webp" alt=""><h3>A Slack bot</h3><p>Python. A bot that rolls dice and answers questions in the Hack Club Slack.</p><span class="quiet">Best if you've coded a little</span></a></li>
-    </ul>
-    </section>
-  </div>
-</main>
-
-</body>
+    <main class="page">
+      <div class="top">
+        <h1 id="hello">Your projects</h1>
+        <div class="tokens" id="tokens" hidden><b></b><span></span></div>
+      </div>
+      <p class="problem" id="problem" role="alert" hidden></p>
+      <div id="signed-out" hidden>
+        <p class="lead">Sign in to see your projects.</p>
+        <div class="row">
+          <a class="btn red" href="/auth/login">Sign in</a
+          ><a class="btn plain" href="/start.html">I'm new here</a>
+        </div>
+      </div>
+      <div id="signed-in" hidden>
+        <div class="desk">
+          <section class="sheet">
+            <div class="top" style="margin-bottom: 1.2rem">
+              <h2 style="margin: 0">Projects</h2>
+              <a class="btn red" href="/project.html">New project</a>
+            </div>
+            <ul class="projects" id="projects"></ul>
+          </section>
+          <section class="sheet">
+            <h2>First steps</h2>
+            <div data-checklist="fold"></div>
+          </section>
+        </div>
+        <section style="margin-top: 4rem">
+          <h2>Make something</h2>
+          <ul class="picks">
+            <li>
+              <a href="/guides/website.html"
+                ><img src="/stickers/horizon-computer.webp" alt="" />
+                <h3>A personal website</h3>
+                <p>
+                  HTML, CSS and JavaScript. Yours to decorate however you like, and online by the
+                  end.
+                </p>
+                <span class="quiet">Good first pick</span></a
+              >
+            </li>
+            <li>
+              <a href="/guides/pygame.html"
+                ><img src="/stickers/arcade.webp" alt="" />
+                <h3>Your first game</h3>
+                <p>
+                  Python and Pygame. Catch falling stickers, then change the rules and make it your
+                  own.
+                </p>
+                <span class="quiet">Plays in the browser</span></a
+              >
+            </li>
+            <li>
+              <a href="/guides/slack-bot.html"
+                ><img src="/stickers/wrangler-roses.webp" alt="" />
+                <h3>A Slack bot</h3>
+                <p>Python. A bot that rolls dice and answers questions in the Hack Club Slack.</p>
+                <span class="quiet">Best if you've coded a little</span></a
+              >
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  </body>
 </html>

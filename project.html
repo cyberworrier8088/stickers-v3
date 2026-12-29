@@ -1,77 +1,151 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Project - Hack Club Stickers</title>
-<meta name="description" content="Add a project and ship it.">
-<meta name="theme-color" content="#dfe3e8">
-<link rel="icon" href="/logo.webp">
-<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
-<script type="module" src="/project.js"></script>
-</head>
-<body class="inner">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Project - Hack Club Stickers</title>
+    <meta name="description" content="Add a project and ship it." />
+    <meta name="theme-color" content="#dfe3e8" />
+    <link rel="icon" href="/logo.webp" />
+    <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="module" src="/project.js"></script>
+  </head>
+  <body class="inner">
+    <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="dots" aria-hidden="true"></div>
 
-<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
-<div class="dots" aria-hidden="true"></div>
+    <header>
+      <a class="flag" href="/"
+        ><img src="/flag.svg" alt="Stickers home" width="140" height="79"
+      /></a>
+      <nav>
+        <a href="/guides/">guides</a>
+        <a href="/rewards.html">rewards</a>
+        <a class="solid" data-account href="/auth/login">sign in</a>
+      </nav>
+    </header>
 
-<header>
-  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
-  <nav>
-    <a href="/guides/">guides</a>
-    <a href="/rewards.html">rewards</a>
-    <a class="solid" data-account href="/auth/login">sign in</a>
-  </nav>
-</header>
-
-<main class="page">
-  <a class="btn plain leave" href="/dashboard.html"><span aria-hidden="true">&larr;</span> Back to your projects</a>
-  <h1 id="title">New project</h1>
-  <p class="lead" id="intro">Just starting? Give it a name and save it. Come back and fill in the rest when you're ready to ship.</p>
-  <div class="row" id="signed-out" hidden><a class="btn red" id="sign-in" href="/auth/login">Sign in to add a project</a></div>
-  <p class="problem" id="locked" hidden></p>
-  <form class="sheet" id="form" style="margin-top:2rem" novalidate hidden>
-    <fieldset>
-      <legend>Your project</legend>
-      <div class="field" data-field="name"><label for="name">Name</label><input id="name" name="name" maxlength="80" autocomplete="off"></div>
-      <div class="field" data-field="description"><label for="description">What is it?</label><p class="help">What it does, why you made it, and anything a reviewer should try.</p><textarea id="description" name="description" maxlength="2000"></textarea></div>
-      <div class="field" data-field="demo_url"><label for="demo_url">Link to try it</label><p class="help">Somewhere anyone can use it without installing your code.</p><input id="demo_url" name="demo_url" type="url" inputmode="url" placeholder="https://"></div>
-      <div class="field" data-field="code_url"><label for="code_url">Link to the code</label><p class="help">A public GitHub repository with a README.</p><input id="code_url" name="code_url" type="url" inputmode="url" placeholder="https://github.com/you/your-project"></div>
-      <div class="field" data-field="screenshot"><label for="screenshot">Screenshot</label><p class="help">PNG, JPEG or WebP, up to 5 MB.</p><input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp"><img class="shot" id="shot" alt="Your screenshot" hidden></div>
-    </fieldset>
-    <fieldset>
-      <legend>Your time</legend>
-      <div class="field" data-field="hackatime" role="group" aria-labelledby="hackatime-label"><span class="label" id="hackatime-label">Which Hackatime projects are part of this?</span><p class="help">Hackatime names projects after the folder you were working in.</p><div id="hackatime"></div></div>
-    </fieldset>
-    <fieldset>
-      <legend>Did you use AI?</legend>
-      <p class="help quiet" style="margin-top:0.6rem">AI use is totally fine. Lying about it is not, and will get your project rejected.</p>
-      <div class="field" data-field="ai_use" role="radiogroup" aria-label="Did you use AI?">
-        <label class="pick"><input type="radio" name="ai_use" value="none"><span>No, none of it</span></label>
-        <label class="pick"><input type="radio" name="ai_use" value="some"><span>Yes, for some of it</span></label>
-        <label class="pick"><input type="radio" name="ai_use" value="most"><span>Yes, for most of it</span></label>
+    <main class="page">
+      <a class="btn plain leave" href="/dashboard.html"
+        ><span aria-hidden="true">&larr;</span> Back to your projects</a
+      >
+      <h1 id="title">New project</h1>
+      <p class="lead" id="intro">
+        Just starting? Give it a name and save it. Come back and fill in the rest when you're ready
+        to ship.
+      </p>
+      <div class="row" id="signed-out" hidden>
+        <a class="btn red" id="sign-in" href="/auth/login">Sign in to add a project</a>
       </div>
-      <div class="field" data-field="ai_details" id="ai-more" hidden><label for="ai_details">What did you use, and what for?</label><p class="help">For example: "Copilot autocomplete all the way through. ChatGPT explained CSS grid and wrote the first version of the menu. I did the rest."</p><textarea id="ai_details" name="ai_details" maxlength="2000"></textarea></div>
-    </fieldset>
-    <p class="problem" id="problem" role="alert" hidden></p>
-    <div class="row">
-      <button class="btn red" type="submit" value="ship">Ship it</button>
-      <button class="btn plain" type="submit" value="save">Save for later</button>
-      <a class="cancel" href="/dashboard.html">Cancel</a>
-      <button class="delete" type="button" id="delete" hidden>Delete project</button>
-      <span class="saved" id="saved" role="status"></span>
-    </div>
-    <p class="quiet">Shipping sends it to a reviewer. You can't edit it while it's being reviewed, which might take around a week.</p>
-  </form>
-  <section id="shipped" class="sheet" style="margin-top:2rem;max-width:46rem" hidden>
-    <img class="doodle" src="/doodles/party.svg" alt="">
-    <h2>Shipped!</h2>
-    <p>A reviewer will look at it and decide your reward. We look at thousands of projects, so it might take around a week. We'll send you a message on Slack.</p>
-    <div class="row"><a class="btn red" href="/dashboard.html">Back to your projects</a></div>
-  </section>
-</main>
-
-</body>
+      <p class="problem" id="locked" hidden></p>
+      <form class="sheet" id="form" style="margin-top: 2rem" novalidate hidden>
+        <fieldset>
+          <legend>Your project</legend>
+          <div class="field" data-field="name">
+            <label for="name">Name</label
+            ><input id="name" name="name" maxlength="80" autocomplete="off" />
+          </div>
+          <div class="field" data-field="description">
+            <label for="description">What is it?</label>
+            <p class="help">What it does, why you made it, and anything a reviewer should try.</p>
+            <textarea id="description" name="description" maxlength="2000"></textarea>
+          </div>
+          <div class="field" data-field="demo_url">
+            <label for="demo_url">Link to try it</label>
+            <p class="help">Somewhere anyone can use it without installing your code.</p>
+            <input
+              id="demo_url"
+              name="demo_url"
+              type="url"
+              inputmode="url"
+              placeholder="https://"
+            />
+          </div>
+          <div class="field" data-field="code_url">
+            <label for="code_url">Link to the code</label>
+            <p class="help">A public GitHub repository with a README.</p>
+            <input
+              id="code_url"
+              name="code_url"
+              type="url"
+              inputmode="url"
+              placeholder="https://github.com/you/your-project"
+            />
+          </div>
+          <div class="field" data-field="screenshot">
+            <label for="screenshot">Screenshot</label>
+            <p class="help">PNG, JPEG or WebP, up to 5 MB.</p>
+            <input id="screenshot" type="file" accept="image/png,image/jpeg,image/webp" /><img
+              class="shot"
+              id="shot"
+              alt="Your screenshot"
+              hidden
+            />
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Your time</legend>
+          <div class="field" data-field="hackatime" role="group" aria-labelledby="hackatime-label">
+            <span class="label" id="hackatime-label"
+              >Which Hackatime projects are part of this?</span
+            >
+            <p class="help">Hackatime names projects after the folder you were working in.</p>
+            <div id="hackatime"></div>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Did you use AI?</legend>
+          <p class="help quiet" style="margin-top: 0.6rem">
+            AI use is totally fine. Lying about it is not, and will get your project rejected.
+          </p>
+          <div class="field" data-field="ai_use" role="radiogroup" aria-label="Did you use AI?">
+            <label class="pick"
+              ><input type="radio" name="ai_use" value="none" /><span>No, none of it</span></label
+            >
+            <label class="pick"
+              ><input type="radio" name="ai_use" value="some" /><span
+                >Yes, for some of it</span
+              ></label
+            >
+            <label class="pick"
+              ><input type="radio" name="ai_use" value="most" /><span
+                >Yes, for most of it</span
+              ></label
+            >
+          </div>
+          <div class="field" data-field="ai_details" id="ai-more" hidden>
+            <label for="ai_details">What did you use, and what for?</label>
+            <p class="help">
+              For example: "Copilot autocomplete all the way through. ChatGPT explained CSS grid and
+              wrote the first version of the menu. I did the rest."
+            </p>
+            <textarea id="ai_details" name="ai_details" maxlength="2000"></textarea>
+          </div>
+        </fieldset>
+        <p class="problem" id="problem" role="alert" hidden></p>
+        <div class="row">
+          <button class="btn red" type="submit" value="ship">Ship it</button>
+          <button class="btn plain" type="submit" value="save">Save for later</button>
+          <a class="cancel" href="/dashboard.html">Cancel</a>
+          <button class="delete" type="button" id="delete" hidden>Delete project</button>
+          <span class="saved" id="saved" role="status"></span>
+        </div>
+        <p class="quiet">
+          Shipping sends it to a reviewer. You can't edit it while it's being reviewed, which might
+          take around a week.
+        </p>
+      </form>
+      <section id="shipped" class="sheet" style="margin-top: 2rem; max-width: 46rem" hidden>
+        <img class="doodle" src="/doodles/party.svg" alt="" />
+        <h2>Shipped!</h2>
+        <p>
+          A reviewer will look at it and decide your reward. We look at thousands of projects, so it
+          might take around a week. We'll send you a message on Slack.
+        </p>
+        <div class="row"><a class="btn red" href="/dashboard.html">Back to your projects</a></div>
+      </section>
+    </main>
+  </body>
 </html>

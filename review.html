@@ -1,37 +1,37 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Review - Hack Club Stickers</title>
-<meta name="description" content="Review shipped projects.">
-<meta name="theme-color" content="#dfe3e8">
-<link rel="icon" href="/logo.webp">
-<link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css">
-<link rel="stylesheet" href="/pages.css">
-<script type="module" src="/review.js"></script>
-</head>
-<body class="inner">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Review - Hack Club Stickers</title>
+    <meta name="description" content="Review shipped projects." />
+    <meta name="theme-color" content="#dfe3e8" />
+    <link rel="icon" href="/logo.webp" />
+    <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/pages.css" />
+    <script type="module" src="/review.js"></script>
+  </head>
+  <body class="inner">
+    <div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
+    <div class="dots" aria-hidden="true"></div>
 
-<div class="clouds" aria-hidden="true"><canvas></canvas><canvas></canvas></div>
-<div class="dots" aria-hidden="true"></div>
+    <header>
+      <a class="flag" href="/"
+        ><img src="/flag.svg" alt="Stickers home" width="140" height="79"
+      /></a>
+      <nav>
+        <a href="/guides/">guides</a>
+        <a href="/rewards.html">rewards</a>
+        <a class="solid" data-account href="/auth/login">sign in</a>
+      </nav>
+    </header>
 
-<header>
-  <a class="flag" href="/"><img src="/flag.svg" alt="Stickers home" width="140" height="79"></a>
-  <nav>
-    <a href="/guides/">guides</a>
-    <a href="/rewards.html">rewards</a>
-    <a class="solid" data-account href="/auth/login">sign in</a>
-  </nav>
-</header>
-
-<main class="page">
-  <h1>Review</h1>
-  <p class="lead" id="count" role="status">Loading the queue...</p>
-  <div class="queue" id="queue" style="margin-top:2rem"></div>
-  <img class="ink" id="rest" src="/doodles/sleep.png" alt="" width="260" hidden>
-</main>
-
-</body>
+    <main class="page">
+      <h1>Review</h1>
+      <p class="lead" id="count" role="status">Loading the queue...</p>
+      <div class="queue" id="queue" style="margin-top: 2rem"></div>
+      <img class="ink" id="rest" src="/doodles/sleep.png" alt="" width="260" hidden />
+    </main>
+  </body>
 </html>

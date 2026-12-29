@@ -6,12 +6,16 @@ import { sweep } from './dots.js';
 
 const steps = [...document.querySelectorAll('.step')];
 const links = [...document.querySelectorAll('.trail a')];
-const back = document.querySelector('#back'), next = document.querySelector('#next');
+const back = document.querySelector('#back'),
+  next = document.querySelector('#next');
 document.documentElement.classList.add('js');
 document.querySelector('#move').hidden = false;
 
 function show(focus) {
-  const at = Math.max(0, steps.findIndex((s) => `#${s.id}` === location.hash));
+  const at = Math.max(
+    0,
+    steps.findIndex((s) => `#${s.id}` === location.hash)
+  );
   steps.forEach((s, i) => {
     s.hidden = i !== at;
     s.classList.toggle('now', i === at);
@@ -46,7 +50,11 @@ show(false);
 scrollTo(0, 0);
 
 // ---------- coming back from Hack Club Auth ----------
-const problem = { cancelled: "You didn't finish signing in. No worries, try again whenever you like.", expired: 'That sign-in took too long or was opened in another browser. Try again.', failed: "Hack Club Auth didn't answer properly. Try again in a minute, or ask in #stickers-help." }[new URLSearchParams(location.search).get('problem')];
+const problem = {
+  cancelled: "You didn't finish signing in. No worries, try again whenever you like.",
+  expired: 'That sign-in took too long or was opened in another browser. Try again.',
+  failed: "Hack Club Auth didn't answer properly. Try again in a minute, or ask in #stickers-help.",
+}[new URLSearchParams(location.search).get('problem')];
 if (problem) {
   const p = document.querySelector('#problem');
   p.textContent = problem;

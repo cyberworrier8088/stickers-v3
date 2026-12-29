@@ -1,6 +1,20 @@
 // Loaded by main.js the first time a mouse moves. Phones never load it.
 import { vert, frag } from './shaders.js';
-import { $, clamp, lerp, ease, follow, calm, laptop, lid, spin, at, spun, spinning, lidMatrix } from './main.js';
+import {
+  $,
+  clamp,
+  lerp,
+  ease,
+  follow,
+  calm,
+  laptop,
+  lid,
+  spin,
+  at,
+  spun,
+  spinning,
+  lidMatrix,
+} from './main.js';
 
 // ---------- peelable stickers: plain images, until you touch one ----------
 const HOLO = new Set(['sprig-holographic', 'ruby-263', 'tamagotchi-sticker']);
@@ -12,7 +26,10 @@ const peel = (() => {
   const dpr = Math.min(devicePixelRatio, 2);
   canvas.width = canvas.height = VIEW * dpr;
   const prog = gl.createProgram();
-  for (const [type, src] of [[gl.VERTEX_SHADER, vert], [gl.FRAGMENT_SHADER, frag]]) {
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vert],
+    [gl.FRAGMENT_SHADER, frag],
+  ]) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src);
     gl.compileShader(s);
@@ -21,12 +38,16 @@ const peel = (() => {
   }
   gl.linkProgram(prog);
   gl.useProgram(prog);
-  const N = 32, verts = [], index = [];
+  const N = 32,
+    verts = [],
+    index = [];
   for (let y = 0; y <= N; y++) for (let x = 0; x <= N; x++) verts.push(x / N - 0.5, y / N - 0.5);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const a = y * (N + 1) + x, b = a + N + 1;
-    index.push(a, a + 1, b, b, a + 1, b + 1);
-  }
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const a = y * (N + 1) + x,
+        b = a + N + 1;
+      index.push(a, a + 1, b, b, a + 1, b + 1);
+    }
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
@@ -79,11 +100,22 @@ const peel = (() => {
       set('uLight', (s.x / innerWidth) * 2 - 1, 1 - (s.y / innerHeight) * 2);
       set('uHolo', s.holo ? clamp(s.curl * 5, 0, 1) : 0);
       // spin flat (css angles run clockwise), then lean into the movement
-      const cz = Math.cos(-s.r), sz = Math.sin(-s.r), cx = Math.cos(s.lx), sx = Math.sin(s.lx), cy = Math.cos(s.ly), sy = Math.sin(s.ly);
+      const cz = Math.cos(-s.r),
+        sz = Math.sin(-s.r),
+        cx = Math.cos(s.lx),
+        sx = Math.sin(s.lx),
+        cy = Math.cos(s.ly),
+        sy = Math.sin(s.ly);
       gl.uniformMatrix3fv(turn, false, [
-        cy * cz, cx * sz + sx * sy * cz, sx * sz - cx * sy * cz,
-        -cy * sz, cx * cz - sx * sy * sz, sx * cz + cx * sy * sz,
-        sy, -sx * cy, cx * cy
+        cy * cz,
+        cx * sz + sx * sy * cz,
+        sx * sz - cx * sy * cz,
+        -cy * sz,
+        cx * cz - sx * sy * sz,
+        sx * cz + cx * sy * sz,
+        sy,
+        -sx * cy,
+        cx * cy,
       ]);
       gl.clear(gl.COLOR_BUFFER_BIT);
       for (let pass = 0; pass < 3; pass++) {
@@ -92,17 +124,36 @@ const peel = (() => {
       }
       canvas.style.transform = `translate(${s.x - VIEW / 2}px, ${s.y - VIEW / 2}px)`;
     },
-    clear() { gl.clear(gl.COLOR_BUFFER_BIT); }
+    clear() {
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    },
   };
 })();
 
 const desk = $('#desk'); // anything dropped off the laptop lands here, in page coordinates
 const stickers = [...document.querySelectorAll('.live')].map((img, i) => ({
-  img, order: i, holo: HOLO.has(img.dataset.name), r: (parseFloat(img.dataset.r) * Math.PI) / 180, alpha: null,
-  x: 0, y: 0, w: 0, h: 0, hx: 1, hy: 0, edge: 1, curl: 0, curlTo: 0, spread: 0, lx: 0, ly: 0
+  img,
+  order: i,
+  holo: HOLO.has(img.dataset.name),
+  r: (parseFloat(img.dataset.r) * Math.PI) / 180,
+  alpha: null,
+  x: 0,
+  y: 0,
+  w: 0,
+  h: 0,
+  hx: 1,
+  hy: 0,
+  edge: 1,
+  curl: 0,
+  curlTo: 0,
+  spread: 0,
+  lx: 0,
+  ly: 0,
 }));
 let top = stickers.length;
-let active = null, held = false, landing = null;
+let active = null,
+  held = false,
+  landing = null;
 const pointer = { x: 0, y: 0, dx: 0, dy: 0 };
 
 /** current centre (viewport px) and size of a resting sticker */
@@ -114,7 +165,8 @@ function measure(s) {
   s.w = s.img.offsetWidth * k;
   s.h = s.img.offsetHeight * k;
 }
-const lidScale = () => ((spin.frames[0].lid[1][0] - spin.frames[0].lid[0][0]) * laptop.offsetWidth) / 900;
+const lidScale = () =>
+  ((spin.frames[0].lid[1][0] - spin.frames[0].lid[0][0]) * laptop.offsetWidth) / 900;
 
 function alphaOf(s) {
   if (!s.alpha && s.img.complete && s.img.naturalWidth) {
@@ -135,9 +187,14 @@ function pick(px, py) {
   for (const s of stickers) {
     if ((best && rank(best.s) > rank(s)) || (spun && s.img.parentElement === lid)) continue;
     measure(s);
-    const dx = px - s.x, dy = py - s.y, c = Math.cos(s.r), n = Math.sin(s.r);
-    const x = dx * c + dy * n, y = dx * n - dy * c;
-    const u = x / s.w + 0.5, v = 0.5 - y / s.h;
+    const dx = px - s.x,
+      dy = py - s.y,
+      c = Math.cos(s.r),
+      n = Math.sin(s.r);
+    const x = dx * c + dy * n,
+      y = dx * n - dy * c;
+    const u = x / s.w + 0.5,
+      v = 0.5 - y / s.h;
     if (u < 0 || u >= 1 || v < 0 || v >= 1 || !alphaOf(s)) continue;
     if (s.alpha[(Math.floor(v * 32) * 32 + Math.floor(u * 32)) * 4 + 3] < 90) continue;
     best = { s, x, y };
@@ -159,7 +216,11 @@ function lift({ s, x, y }) {
   s.edge = 1;
   for (let i = 0; i < 1024; i++) {
     if (s.alpha[i * 4 + 3] < 90) continue;
-    s.edge = Math.max(s.edge, (((i % 32) + 0.5) / 32 - 0.5) * s.w * s.hx + (0.5 - (Math.floor(i / 32) + 0.5) / 32) * s.h * s.hy);
+    s.edge = Math.max(
+      s.edge,
+      (((i % 32) + 0.5) / 32 - 0.5) * s.w * s.hx +
+        (0.5 - (Math.floor(i / 32) + 0.5) / 32) * s.h * s.hy
+    );
   }
   s.edge += 2;
   peel.draw(s);
@@ -182,10 +243,17 @@ function release() {
   const s = active;
   s.curlTo = 0;
   // does its centre sit on the lid?
-  const box = laptop.getBoundingClientRect(), k = box.width / laptop.offsetWidth;
-  const p = new DOMPoint((s.x - box.left) / k, (s.y - box.top) / k).matrixTransform(lidMatrix.inverse());
-  const x = p.x / p.w, y = p.y / p.w;
-  landing = !spun && at === 0 && x > 0 && x < 900 && y > 0 && y < 590 ? { parent: lid, x, y } : { parent: desk };
+  const box = laptop.getBoundingClientRect(),
+    k = box.width / laptop.offsetWidth;
+  const p = new DOMPoint((s.x - box.left) / k, (s.y - box.top) / k).matrixTransform(
+    lidMatrix.inverse()
+  );
+  const x = p.x / p.w,
+    y = p.y / p.w;
+  landing =
+    !spun && at === 0 && x > 0 && x < 900 && y > 0 && y < 590
+      ? { parent: lid, x, y }
+      : { parent: desk };
 }
 
 function land(s) {
@@ -193,8 +261,14 @@ function land(s) {
   landing = null;
   const css = s.img.style;
   if (parent === lid) {
-    const k = lidScale(), w = s.w / k, h = s.h / k;
-    Object.assign(css, { width: `${w}px`, left: `${clamp(x, w / 2, 900 - w / 2)}px`, top: `${clamp(y, h / 2, 590 - h / 2)}px` });
+    const k = lidScale(),
+      w = s.w / k,
+      h = s.h / k;
+    Object.assign(css, {
+      width: `${w}px`,
+      left: `${clamp(x, w / 2, 900 - w / 2)}px`,
+      top: `${clamp(y, h / 2, 590 - h / 2)}px`,
+    });
   } else {
     const o = desk.getBoundingClientRect();
     Object.assign(css, { width: `${s.w}px`, left: `${s.x - o.left}px`, top: `${s.y - o.top}px` });
@@ -212,7 +286,8 @@ function land(s) {
 }
 
 // runs only while a sticker is moving
-let running = false, last = 0;
+let running = false,
+  last = 0;
 function start() {
   if (running) return;
   running = true;
@@ -227,8 +302,10 @@ function tick(now) {
   s.curl = lerp(s.curl, s.curlTo, follow(10, dt));
   s.spread = lerp(s.spread, held ? 1 : 0, follow(held ? 8 : 11, dt));
   if (held) {
-    const tx = pointer.x + pointer.dx, ty = pointer.y + pointer.dy;
-    const vx = tx - s.x, vy = ty - s.y;
+    const tx = pointer.x + pointer.dx,
+      ty = pointer.y + pointer.dy;
+    const vx = tx - s.x,
+      vy = ty - s.y;
     // the sticker resists until enough of it has come unstuck
     const free = follow(26 * ease(clamp(s.spread * 1.5, 0, 1)), dt);
     s.x += vx * free;
@@ -247,11 +324,13 @@ function tick(now) {
   }
   peel.draw(s);
   // a hovered sticker that has finished lifting can wait for the next event
-  if (!held && !landing && s.curlTo > 0 && Math.abs(s.curl - s.curlTo) < 0.001) return void (running = false);
+  if (!held && !landing && s.curlTo > 0 && Math.abs(s.curl - s.curlTo) < 0.001)
+    return void (running = false);
   requestAnimationFrame(tick);
 }
 
-const isUi = (el) => el instanceof Element && el.closest('a, button, input, form, .steps, details, dialog');
+const isUi = (el) =>
+  el instanceof Element && el.closest('a, button, input, form, .steps, details, dialog');
 
 function grab(x, y) {
   if (!peel || landing) return false;
@@ -268,11 +347,19 @@ function grab(x, y) {
 
 // ---------- title letters and logo: picked up and put down whole, no curl ----------
 const title = $('h1');
-let letter = null, letterTop = 10;
+let letter = null,
+  letterTop = 10;
 function pickUp(el, e) {
   const [x, y = 0] = (el.style.translate || '0 0').split(' ').map(parseFloat);
   // kept in em, so a moved letter stays put relative to the title when the window is resized
-  letter = { el, em: parseFloat(getComputedStyle(title).fontSize), x, y, fromX: e.pageX, fromY: e.pageY };
+  letter = {
+    el,
+    em: parseFloat(getComputedStyle(title).fontSize),
+    x,
+    y,
+    fromX: e.pageX,
+    fromY: e.pageY,
+  };
   el.style.zIndex = ++letterTop;
   el.classList.add('up');
   title.classList.add('loose');
@@ -299,25 +386,29 @@ addEventListener('pointerdown', (e) => {
     pickUp(el, e);
   }
 });
-addEventListener('pointermove', (e) => {
-  if (e.pointerType === 'touch' || !peel) return;
-  pointer.x = e.clientX;
-  pointer.y = e.clientY;
-  if (letter) return carry(e);
-  if (held || landing || spinning) return;
-  const hit = isUi(e.target) ? null : pick(e.clientX, e.clientY);
-  document.body.classList.toggle('grab', !!hit);
-  // stickers on the laptop can be moved but do not curl on hover
-  const s = hit && hit.s.img.parentElement !== lid ? hit.s : null;
-  if (s) {
-    lift(hit);
-    s.curlTo = 0.2;
-    start();
-  } else if (active) {
-    active.curlTo = 0;
-    start();
-  }
-}, { passive: true });
+addEventListener(
+  'pointermove',
+  (e) => {
+    if (e.pointerType === 'touch' || !peel) return;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    if (letter) return carry(e);
+    if (held || landing || spinning) return;
+    const hit = isUi(e.target) ? null : pick(e.clientX, e.clientY);
+    document.body.classList.toggle('grab', !!hit);
+    // stickers on the laptop can be moved but do not curl on hover
+    const s = hit && hit.s.img.parentElement !== lid ? hit.s : null;
+    if (s) {
+      lift(hit);
+      s.curlTo = 0.2;
+      start();
+    } else if (active) {
+      active.curlTo = 0;
+      start();
+    }
+  },
+  { passive: true }
+);
 const letGo = () => {
   release();
   putDown();
