@@ -1083,6 +1083,12 @@ legend {
   clear: both;
   padding-top: 3.2rem;
 }
+html:has(#stickers:target) {
+  scroll-behavior: auto;
+}
+#stickers:target {
+  min-height: 100svh;
+}
 .kit {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
