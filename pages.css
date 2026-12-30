@@ -1144,34 +1144,11 @@ legend {
 .dark .from-euan .signed {
   filter: invert(1);
 }
-/* At night the drawings go on little notes. Some have white backgrounds, others are transparent. */
+/* At night they are white lines, like chalk. Inverting swaps black and white, turning the hue back keeps any
+   colours, and screen hides the white paper some of them have (black by then). */
 .dark .page :is(.doodle, .ink) {
-  --fold: 0.9rem;
-  mix-blend-mode: normal;
-  padding: 0.65rem;
-  rotate: 3deg;
-  background: #fff linear-gradient(135deg, #bbb 50%, transparent 50%) bottom right / var(--fold)
-    var(--fold) no-repeat;
-  clip-path: polygon(
-    0 0,
-    100% 0,
-    100% calc(100% - var(--fold)),
-    calc(100% - var(--fold)) 100%,
-    0 100%
-  );
-  filter: brightness(0.8) sepia(0.9) saturate(1.55) hue-rotate(var(--hue, 0deg));
-}
-.dark section:nth-of-type(odd) .doodle {
-  --hue: 148deg;
-  rotate: -4deg;
-}
-/* the big one on an empty dashboard is only lines, so it can be white on the page instead */
-.dark .page .empty .ink {
-  padding: 0;
-  rotate: none;
-  background: none;
-  clip-path: none;
-  filter: invert(1);
+  mix-blend-mode: screen;
+  filter: invert(1) hue-rotate(180deg);
 }
 .guide article section {
   clear: right;
