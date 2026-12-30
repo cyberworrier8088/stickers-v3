@@ -1165,6 +1165,14 @@ legend {
   --hue: 148deg;
   rotate: -4deg;
 }
+/* the big one on an empty dashboard is only lines, so it can be white on the page instead */
+.dark .page .empty .ink {
+  padding: 0;
+  rotate: none;
+  background: none;
+  clip-path: none;
+  filter: invert(1);
+}
 .guide article section {
   clear: right;
 }

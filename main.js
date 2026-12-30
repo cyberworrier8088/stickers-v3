@@ -271,6 +271,43 @@ new IntersectionObserver(
   },
   { rootMargin: '1800px' }
 ).observe($('.world'));
+// who drew the stickers, and the ones along the floor: a couple of screens away too
+new IntersectionObserver(
+  async ([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const faq = $('.faq');
+    faq.classList.add('near');
+    try {
+      const [{ LINKS, SAME }, { stickers }] = await Promise.all([
+        import('./artists.js'),
+        fetch('/api/stickers').then((res) => res.json()),
+      ]);
+      const names = new Map(); // some are written as "@one, @two" or "@one + @two", some without the @
+      for (const { artist } of stickers)
+        for (const part of (artist || '').split(/[,/&+]/)) {
+          let name = part.trim().replace(/^@/, '');
+          name = SAME[name.toLowerCase()] ?? name;
+          // a bare Slack ID is no use to anyone reading
+          if (name && !/^U[A-Z0-9]{8,}$/.test(name) && !names.has(name.toLowerCase()))
+            names.set(name.toLowerCase(), name);
+        }
+      const sorted = [...names].sort((a, b) => a[1].localeCompare(b[1], 'en'));
+      $('.artists ul').append(
+        ...sorted.map(([key, name]) => {
+          const li = document.createElement('li');
+          const href = LINKS[key];
+          li.append(
+            href ? Object.assign(document.createElement('a'), { href, textContent: name }) : name
+          );
+          return li;
+        })
+      );
+      faq.classList.toggle('in', sorted.length > 0);
+    } catch {} // the box stays hidden
+  },
+  { rootMargin: '1800px' }
+).observe($('.faq'));
 
 // peel.js reads these as live bindings
 export { $, clamp, lerp, ease, follow, calm, laptop, lid, spin, at, spun, spinning, lidMatrix };

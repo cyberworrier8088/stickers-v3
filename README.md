@@ -85,6 +85,7 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |
 | `404.html` | The custom not-found page |
 | `404.js` | The not-found page's moving background, and the 404 letters you can pick up |
+| `artists.js` | Links for the sticker artists credited at the bottom of the home page |
 | `main.js` | The laptop turn and the mailer animation. Loads the two files below when they are needed |
 | `peel.js` | Sticker peeling and the draggable title letters. Desktop only, loaded the first time the mouse moves |
 | `shaders.js` | The page-curl shader, from [peeling-demo](https://github.com/EDRipper/peeling-demo) |
@@ -92,7 +93,7 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `stickers/` | Small copies of catalog stickers, with names and artists in `manifest.json` |
 | `baked/` | Pre-rendered images: laptop frames, sticker piles, background dots and the globe mesh |
 | `bake.html` | Dev tool that makes everything in `baked/` except `globe.bin` |
-| `tools/` | Globe generator and its map data, plus the font used for the chalk label |
+| `tools/` | Globe generator and its map data |
 | `vendor/` | three.js, used only by `bake.html` |
 
 The live site does not need `bake.html`, `tools/` or `vendor/`.
@@ -122,5 +123,5 @@ The code is [MIT licensed](LICENSE). That does not cover the artwork, slide or f
 - The mailer animation is adapted from `EnvelopeAnimation.svelte` in [hackclub/stickers](https://github.com/hackclub/stickers). The envelope art is from [hackclub/beest](https://github.com/hackclub/beest).
 - The laptop slide is from a Hack Club workshop deck listed on [guides.hackclub.com](https://guides.hackclub.com).
 - Map data is from [Natural Earth](https://www.naturalearthdata.com) (public domain).
-- three.js is MIT licensed (`vendor/LICENSE`). Gochi Hand is under the SIL Open Font License (`tools/GochiHand-OFL.txt`).
+- three.js is MIT licensed (`vendor/LICENSE`).
 - Working Man Sans (`fonts/wm.woff2`) is a licensed commercial font. It is not free to reuse from this repo.

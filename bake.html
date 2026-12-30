@@ -74,21 +74,28 @@
     'scheming',
     'sprig-holographic',
     'you-got-mail',
-    'soap',
-    'hackaccino',
-    'juice-mahjong',
-    'polygon-popcorn',
-    'arrpheus',
-    'trashcan-heidi',
-    'sledding',
-    'orpheus-ghost',
-    'white-rabbit-candy',
-    'juice-lucky-cat',
-    'heidi-croft',
-    'roll-the-dice',
-    'cdpheus',
-    'cursor',
   ];
+  // full stickers placed by hand on top of the footer heaps: from the side, from the bottom, width, degrees
+  const ON_HEAP = {
+    left: [
+      ['soap', -0.163, -0.188, 1.125, -8.0],
+      ['hackaccino', 0.679, -0.193, 0.942, 10.0],
+      ['juice-mahjong', -0.053, 0.653, 1.006, 9.0],
+      ['polygon-popcorn', 1.431, -0.133, 0.939, -12.0],
+      ['arrpheus', 0.68, 0.668, 1.04, -5.0],
+      ['trashcan-heidi', -0.036, 1.318, 0.873, 6.0],
+      ['sledding', -0.051, 2.15, 0.802, -10.0],
+    ],
+    right: [
+      ['orpheus-ghost', -0.083, -0.226, 0.967, 7.0],
+      ['white-rabbit-candy', 0.531, -0.152, 1.338, -12.0],
+      ['juice-lucky-cat', 1.491, -0.094, 0.919, 10.0],
+      ['heidi-croft', -0.061, 0.66, 1.121, -7.0],
+      ['roll-the-dice', 0.793, 0.603, 0.915, 12.0],
+      ['cdpheus', -0.125, 1.509, 1.25, 8.0],
+      ['cursor', -0.002, 2.087, 0.704, -9.0],
+    ],
+  };
   const LID_W = 4.5,
     LID_H = 2.95;
 
@@ -158,9 +165,10 @@
   }
 
   // ---- piles and footer heaps
+  const onHeap = new Set(Object.values(ON_HEAP).flatMap((all) => all.map(([f]) => f)));
   const spare = manifest
     .map((m) => m.file)
-    .filter((f) => !ON_LID.includes(f) && !LIVE.includes(f))
+    .filter((f) => !ON_LID.includes(f) && !LIVE.includes(f) && !onHeap.has(f))
     .map((f) => [rand(), f])
     .sort((a, b) => a[0] - b[0])
     .map((x) => x[1]);
@@ -216,6 +224,76 @@
   await pile('pile-right', -1, 230, 1.2);
   await pile('heap-left', 1, 230, 0.6);
   await pile('heap-right', -1, 230, 0.6);
+  for (const [side, all] of Object.entries(ON_HEAP)) {
+    const PX = 230,
+      cv = out[`heap-${side}`],
+      c = cv.getContext('2d');
+    c.globalCompositeOperation = 'source-over';
+    for (const [f, x, y, w, turn] of all) {
+      const m = size.get(f),
+        h = (w * m.h) / m.w,
+        X = (0.6 + x + w / 2) * PX;
+      stamp(
+        c,
+        await load(f),
+        side === 'left' ? X : cv.width - X,
+        (3.6 - y - h / 2) * PX,
+        w * PX,
+        h * PX,
+        (turn * Math.PI) / 180
+      );
+    }
+  }
+
+  // What has slid down between the two footer heaps, along the bottom of the page. Lowest in the middle, and it
+  // repeats sideways for very wide screens.
+  async function floor() {
+    const PX = 200,
+      W = 10,
+      H = 2.4,
+      [cv, c] = canvas(W * PX, H * PX);
+    shade(c);
+    const height = (x) =>
+      0.62 + 0.3 * (1 + Math.cos((x / W) * 2 * Math.PI)) + 0.1 * Math.sin((x / W) * 14 * Math.PI);
+    const put = async (x, y) => {
+      const f = spare.pop(),
+        m = size.get(f),
+        k = Math.sqrt(m.w / m.h),
+        side = 0.95 + rand() * 0.25,
+        r = (rand() - 0.5) * 0.9,
+        img = await load(f);
+      spare.unshift(f);
+      for (const again of [-W, 0, W])
+        stamp(c, img, (x + again) * PX, (H - y) * PX, side * k * PX, (side / k) * PX, r);
+    };
+    const spots = [];
+    for (let x = 0; x < W; x += W / 18)
+      for (let y = 0; y < height(x); y += 0.5)
+        spots.push([rand(), x + (rand() - 0.5) * 0.25, y + (rand() - 0.5) * 0.2]);
+    spots.sort((a, b) => a[0] - b[0]);
+    for (const [, x, y] of spots) await put(x, y);
+    c.globalCompositeOperation = 'destination-over';
+    let holes = 0;
+    for (let tries = 0; tries < 60; tries++) {
+      const a = c.getImageData(0, 0, cv.width, cv.height).data,
+        gaps = [];
+      for (let x = 0; x < W; x += 0.03)
+        for (let y = 0.01; y < height(x); y += 0.03)
+          if (a[(Math.floor((H - y) * PX) * cv.width + Math.floor(x * PX)) * 4 + 3] < 250)
+            gaps.push([x, y]);
+      holes = gaps.length;
+      if (!holes) break;
+      await put(...gaps[Math.floor(rand() * gaps.length)]);
+    }
+    if (holes) console.error('heap-floor still has', holes, 'gaps');
+    out['heap-floor'] = cv;
+  }
+  {
+    const before = seed; // everything after this comes out the same as it did without the floor
+    seed = 23;
+    await floor();
+    seed = before;
+  }
 
   // ---- stickers that drift down behind the page: washed out with the paper colour, but still solid
   for (const f of [
@@ -240,56 +318,6 @@
     c.fillStyle = 'rgba(223,227,232,0.8)';
     c.fillRect(0, 0, cv.width, cv.height);
     out['fall-' + f] = cv;
-  }
-
-  // ---- chalk "peel me!" with an arrow, for the footer
-  {
-    const face = new FontFace('Chalk', 'url(tools/GochiHand-Regular.ttf)');
-    document.fonts.add(await face.load());
-    const W = 840,
-      H = 400,
-      [cv, c] = canvas(W, H);
-    Object.assign(c, {
-      strokeStyle: '#f4f1ea',
-      fillStyle: '#f4f1ea',
-      lineCap: 'round',
-      lineJoin: 'round',
-    });
-    c.save();
-    c.translate(40, 245);
-    c.rotate(-0.21);
-    c.font = '180px Chalk';
-    c.fillText('peel me!', 0, 0, 530);
-    c.restore();
-    // two passes, slightly off each other, like going over a line again
-    for (const [dx, dy, w] of [
-      [0, 0, 11],
-      [4, -3, 6],
-    ]) {
-      c.lineWidth = w;
-      c.beginPath();
-      c.moveTo(330 + dx, 235 + dy);
-      c.bezierCurveTo(365, 355 + dy, 590 + dx, 380, 790 + dx, 290 + dy);
-      c.moveTo(712 + dx, 244 + dy);
-      c.quadraticCurveTo(752, 262 + dy, 794 + dx, 289 + dy);
-      c.quadraticCurveTo(752, 320, 728 + dx, 364 + dy);
-      c.stroke();
-    }
-    // chalk skips over the bumps in the board: fine grain plus streaky patches
-    const im = c.getImageData(0, 0, W, H),
-      d = im.data;
-    const coarse = Array.from({ length: 300 * 300 }, rand);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4 + 3;
-        if (!d[i]) continue;
-        const bump =
-          coarse[(y >> 1) * 300 + ((x >> 1) % 300)] * 0.6 +
-          coarse[(((x + y) >> 3) % 300) * 300 + ((y >> 2) % 300)] * 0.4;
-        d[i] *= bump < 0.27 ? 0.08 : bump < 0.42 ? 0.5 : 0.95;
-      }
-    c.putImageData(im, 0, 0);
-    out['peel-me'] = cv;
   }
 
   // ---- phone-sized copies of the piles and the stickers on top of them
