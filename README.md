@@ -43,6 +43,20 @@ The practice Slack is the `stickers` program in [onboarding-eng](https://github.
 
 The sticker list comes from Airtable. Set `AIRTABLE_PAT` (it only needs `data.records:read`), `AIRTABLE_BASE_ID` and `AIRTABLE_STICKER_DB_TABLE_ID`. The server checks for changes at most every 10 minutes, when someone opens the page, and keeps its own copy of the list and the pictures in the data folder. Rows need a name and a picture; rows marked "Not a sticker" are left out. Without Airtable, the page shows the stickers in `stickers/`.
 
+#### Sticker API
+
+`GET /api/stickers` returns the public sticker list as JSON. It needs no login or API key and returns the full list without filters or pagination.
+
+```js
+const response = await fetch('/api/stickers');
+if (!response.ok) throw new Error('Could not load stickers');
+const { stickers } = await response.json();
+```
+
+Each sticker has an `id`, `name`, `artist`, `event`, `link`, `sheet`, `shiny` and `src`. `artist`, `event` and `link` can be `null`. `added` is included for Airtable data and may be missing in the bundled fallback. `src` is a path on the Stickers site: Airtable images use `/art/`, and bundled images use `/stickers/`.
+
+The API refreshes its Airtable copy at most every 10 minutes. If Airtable is unavailable, it uses the last saved copy, then the bundled list. Browser requests from another website need cross-origin access, which this server does not currently enable; server-side requests can still read the public endpoint.
+
 The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to a number to show a price.
 
 ### Reviewing
