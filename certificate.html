@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Certificate - Start Hack Club</title>
     <meta name="robots" content="noindex" />
+    <script src="/theme.js"></script>
     <link rel="icon" href="/logo.webp" />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/pages.css" />
@@ -57,7 +58,9 @@
       </div>
       <div class="grain"></div>
     </main>
-    <button class="btn" type="button" onclick="print()">Print or save as PDF</button>
+    <div class="cert-actions">
+      <button class="btn" type="button" onclick="print()">Print or save as PDF</button>
+    </div>
     <script type="module">
       // Long names and project titles shrink until they clear the seal
       const cert = document.querySelector('.cert'),

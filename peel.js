@@ -236,11 +236,16 @@ function settle(s) {
   active = null;
 }
 
-function release() {
+function release(e) {
   if (!held) return;
   held = false;
   document.body.classList.remove('grabbing');
   const s = active;
+  // A quick drop can beat the animation to the pointer.
+  if (e.type === 'pointerup') {
+    s.x = e.clientX + pointer.dx;
+    s.y = e.clientY + pointer.dy;
+  }
   s.curlTo = 0;
   // does its centre sit on the lid?
   const box = laptop.getBoundingClientRect(),
@@ -333,7 +338,7 @@ const isUi = (el) =>
   el instanceof Element && el.closest('a, button, input, form, .steps, details, dialog');
 
 function grab(x, y) {
-  if (!peel || landing) return false;
+  if (!peel) return false;
   const hit = pick(x, y);
   if (!hit) return false;
   lift(hit);
@@ -377,11 +382,18 @@ function putDown() {
 }
 
 addEventListener('pointerdown', (e) => {
-  if (e.pointerType === 'touch' || e.button !== 0 || isUi(e.target)) return;
-  const el = e.target.closest('.word b, .logo');
+  if (e.pointerType === 'touch' || e.button !== 0) return;
+  let target = e.target;
+  if (landing) {
+    // Finish the drop before checking what's under the next click.
+    settle(active);
+    target = document.elementFromPoint(e.clientX, e.clientY);
+  }
+  if (!target || isUi(target)) return;
+  const el = target.closest('.word b, .logo');
   // a sticker lying on top of a letter comes off first
   if (grab(e.clientX, e.clientY)) e.preventDefault();
-  else if (el && !landing) {
+  else if (el) {
     e.preventDefault();
     pickUp(el, e);
   }
@@ -389,10 +401,11 @@ addEventListener('pointerdown', (e) => {
 addEventListener(
   'pointermove',
   (e) => {
-    if (e.pointerType === 'touch' || !peel) return;
+    if (e.pointerType === 'touch') return;
+    if (letter) return carry(e);
+    if (!peel) return;
     pointer.x = e.clientX;
     pointer.y = e.clientY;
-    if (letter) return carry(e);
     if (held || landing || spinning) return;
     const hit = isUi(e.target) ? null : pick(e.clientX, e.clientY);
     document.body.classList.toggle('grab', !!hit);
@@ -409,11 +422,12 @@ addEventListener(
   },
   { passive: true }
 );
-const letGo = () => {
-  release();
+const letGo = (e) => {
+  if (e.pointerType === 'touch') return;
+  release(e);
   putDown();
 };
-addEventListener('pointerup', (e) => e.pointerType !== 'touch' && letGo());
+addEventListener('pointerup', letGo);
 addEventListener('pointercancel', letGo);
 addEventListener('blur', letGo);
 addEventListener('scroll', () => active && start(), { passive: true });

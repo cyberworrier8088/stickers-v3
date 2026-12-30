@@ -5,6 +5,19 @@
   --line: #c9cfd8;
   --quiet: #535b68;
   --button: #d42a42;
+  --error: #a3142b;
+  --warning: #7a4b00;
+  --code: #e6eaef;
+  --tip: #fff4d6;
+}
+:root.dark {
+  --soft: #202632;
+  --line: #515b6d;
+  --quiet: #c0c8d5;
+  --error: #ff96a5;
+  --warning: #ffd188;
+  --code: #363f4e;
+  --tip: #493b27;
 }
 
 .page {
@@ -82,10 +95,10 @@
   min-height: 100vh;
 }
 
-/* white paper, for anything you read closely or type into */
+/* Paper for anything you read closely or type into */
 .sheet {
   padding: clamp(1.2rem, 2.5vw, 2rem);
-  background: #fff;
+  background: var(--paper);
   border-radius: 1.2rem;
   box-shadow:
     0 1px 2px #16181d33,
@@ -99,19 +112,20 @@
     sans-serif;
   text-align: center;
   text-decoration: none;
-  color: #fff;
+  color: var(--on-ink);
   background: var(--ink);
   border: 0;
   border-radius: 0.6rem;
   cursor: pointer;
 }
 .btn.red {
+  color: #fff;
   background: var(--button);
 }
 .btn.plain {
   --side: #a3abb8;
   color: var(--ink);
-  background: #fff;
+  background: var(--paper);
   outline-offset: 3px;
   border: 1px solid #a3abb8;
 }
@@ -152,6 +166,28 @@
   }
   .inner .flag img {
     width: 5rem;
+  }
+}
+
+@media (max-width: 540px) {
+  .inner header:has(nav) {
+    flex-wrap: wrap;
+  }
+  .inner header nav {
+    order: 1;
+    width: 100%;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding-top: 0.4rem;
+  }
+  .inner header nav + .theme {
+    margin: 0.35rem 0 0 auto;
+  }
+  .inner header .solid {
+    padding-inline: 0.6rem;
+  }
+  header:has(nav) + .page {
+    padding-top: 8rem;
   }
 }
 
@@ -305,7 +341,7 @@
     display: block;
     height: 0.4rem;
     min-width: 0;
-    background: #fff;
+    background: var(--paper);
     border-radius: 1rem;
   }
   .trail a.past::before,
@@ -414,7 +450,7 @@
   color: var(--quiet);
 }
 .checks .missing {
-  color: #7a4b00;
+  color: var(--warning);
 }
 /* on the dashboard each step is just its title until it's opened */
 .checks li.fold {
@@ -460,7 +496,7 @@
 }
 @media (hover: hover) {
   .fold summary:hover strong {
-    color: var(--button);
+    color: var(--link-hover);
   }
 }
 .fold .more {
@@ -495,7 +531,7 @@
   height: 100%;
   padding: 1.4rem;
   text-decoration: none;
-  background: #fff;
+  background: var(--paper);
   border-radius: 1.2rem;
   box-shadow:
     0 1px 2px #16181d33,
@@ -594,7 +630,7 @@
     Consolas,
     monospace;
   color: #f1f3f6;
-  background: var(--ink);
+  background: #16181d;
   border-radius: 0.8rem;
   tab-size: 4;
 }
@@ -605,7 +641,7 @@
     0.92em ui-monospace,
     Consolas,
     monospace;
-  background: #e6eaef;
+  background: var(--code);
   border-radius: 0.3em;
   overflow-wrap: anywhere;
 }
@@ -614,7 +650,7 @@
   font:
     500 0.92em Phantom,
     sans-serif;
-  background: #fff;
+  background: var(--paper);
   border: 1px solid #8a92a0;
   border-bottom-width: 3px;
   border-radius: 0.35em;
@@ -642,7 +678,7 @@
   font:
     700 0.9rem Phantom,
     sans-serif;
-  color: var(--ink);
+  color: #16181d;
   background: #dfe3e8;
   border: 0;
   border-radius: 0.45rem;
@@ -651,7 +687,7 @@
 .tip-box {
   margin-top: 1.2rem;
   padding: 0.9rem 1.1rem;
-  background: #fff4d6;
+  background: var(--tip);
   border-radius: 0.8rem;
 }
 .tip-box p {
@@ -769,6 +805,8 @@
   overflow-wrap: anywhere;
 }
 .status {
+  color: #16181d;
+  text-shadow: none;
   padding: 0.15rem 0.65rem;
   font-size: 0.95rem;
   font-weight: 700;
@@ -856,7 +894,7 @@ legend {
     700 1rem Phantom,
     sans-serif;
   color: var(--ink);
-  background: #fff;
+  background: var(--paper);
   border: 1px solid #a3abb8;
   border-bottom-width: 5px;
   border-radius: 0.6rem;
@@ -868,13 +906,13 @@ legend {
 }
 .field.bad input:not([type='radio'], [type='checkbox'], [type='file']),
 .field.bad textarea {
-  border-color: var(--button);
+  border-color: var(--error);
 }
 .field .error {
   margin: 0.4rem 0 0;
   font-size: 1rem;
   font-weight: 500;
-  color: #a3142b;
+  color: var(--error);
 }
 .field .pick {
   display: flex;
@@ -890,11 +928,11 @@ legend {
   overflow-wrap: anywhere;
 }
 .field .pick:has(:checked) {
-  background: #fff;
+  background: var(--paper);
   border-color: var(--ink);
 }
 .pick:has(:focus-visible) {
-  outline: 3px solid #1f6fd1;
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 .pick input {
@@ -944,7 +982,7 @@ legend {
     sans-serif;
   text-align: left;
   overflow-wrap: anywhere;
-  color: #fff;
+  color: var(--on-ink);
   background: var(--ink);
   border: 0;
   border-radius: 0.45rem;
@@ -963,7 +1001,7 @@ legend {
   cursor: pointer;
 }
 .delete:hover {
-  color: #a3142b;
+  color: var(--error);
 }
 .row .delete {
   margin-left: auto;
@@ -1067,6 +1105,30 @@ legend {
 .page .art .ink {
   filter: none;
 }
+.dark .from-euan .signed {
+  filter: invert(1);
+}
+/* At night the drawings go on little notes. Some have white backgrounds, others are transparent. */
+.dark .page :is(.doodle, .ink) {
+  --fold: 0.9rem;
+  mix-blend-mode: normal;
+  padding: 0.65rem;
+  rotate: 3deg;
+  background: #fff linear-gradient(135deg, #bbb 50%, transparent 50%) bottom right / var(--fold)
+    var(--fold) no-repeat;
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--fold)),
+    calc(100% - var(--fold)) 100%,
+    0 100%
+  );
+  filter: brightness(0.8) sepia(0.9) saturate(1.55) hue-rotate(var(--hue, 0deg));
+}
+.dark section:nth-of-type(odd) .doodle {
+  --hue: 148deg;
+  rotate: -4deg;
+}
 .guide article section {
   clear: right;
 }
@@ -1122,7 +1184,7 @@ legend {
 }
 .finder .field input,
 .finder .field select {
-  background-color: #fff;
+  background-color: var(--paper);
 }
 /* stickers sit straight on the page, no boxes */
 .wall {
@@ -1171,7 +1233,7 @@ legend {
   padding: 0.05rem 0.5rem;
   font-size: 0.85rem;
   color: var(--ink);
-  background: #fff;
+  background: var(--paper);
   border-radius: 0.35rem;
   text-shadow: none;
 }
