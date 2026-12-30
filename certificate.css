@@ -8,7 +8,13 @@
   gap: 1.6rem;
   padding: 1.5rem 0;
 }
+.cert-actions {
+  display: flex;
+  gap: 1rem;
+}
 .cert {
+  --ink: #16181d;
+  color: var(--ink);
   container-type: inline-size;
   position: relative;
   width: min(96vw, 72rem, calc((100svh - 8rem) * 297 / 210));
@@ -226,6 +232,9 @@
   margin: 0;
 }
 @media print {
+  :root.dark {
+    color-scheme: light;
+  }
   html,
   body.cert-page {
     margin: 0;
@@ -243,7 +252,7 @@
     -webkit-print-color-adjust: exact;
   }
   /* printed on real paper, so leave out the pretend paper */
-  .cert-page .btn,
+  .cert-actions,
   .cert .paper,
   .cert .grain {
     display: none;

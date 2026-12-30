@@ -26,6 +26,10 @@
 :root {
   --bench: #dfe3e8;
   --ink: #16181d;
+  --paper: #fff;
+  --on-ink: #fff;
+  --focus: #1f6fd1;
+  --link-hover: #b81f36;
   --red: #ec3750;
   --gutter: clamp(1.1rem, 7vw, 8rem);
   /* space either side of the content, which stops growing at 86rem */
@@ -33,6 +37,15 @@
   --gap: clamp(2rem, 6vw, 6.5rem); /* between the two columns */
 }
 
+:root.dark {
+  color-scheme: dark;
+  --bench: #1b202a;
+  --ink: #f1f3f6;
+  --paper: #2c3340;
+  --on-ink: #16181d;
+  --focus: #8dc9ff;
+  --link-hover: #ff8798;
+}
 * {
   box-sizing: border-box;
 }
@@ -96,11 +109,21 @@ body {
   pointer-events: none;
   background: url(baked/dots-small.webp) 0 0 / 256px;
 }
+/* The large dots and clouds are baked onto light paper. */
+.dark body {
+  background-image: none;
+}
+.dark .clouds {
+  visibility: hidden;
+}
+.dark .dots {
+  opacity: 0.16;
+}
 a {
   color: inherit;
 }
 :focus-visible {
-  outline: 3px solid #1f6fd1;
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
 
@@ -258,7 +281,40 @@ header:not(.inner *) .flag {
 header:not(.inner *) .flag img {
   width: clamp(7.6rem, min(14.8vw, 23svh), 15.6rem);
 }
+.theme {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  rotate: -9deg;
+  filter: drop-shadow(1px 2px 2px #080a1455);
+}
+.theme svg {
+  display: block;
+}
+html:not(.dark) .theme .sun,
+.dark .theme .moon {
+  display: none;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .theme:hover {
+    rotate: 9deg;
+  }
+}
+header .theme {
+  margin: 1.2rem 0 0 auto;
+}
+.not-found-header .theme {
+  margin-top: 0;
+}
+header nav + .theme {
+  margin-left: clamp(0.9rem, 2vw, 2rem);
+}
 header nav {
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: clamp(0.9rem, 2vw, 2rem);
@@ -273,7 +329,7 @@ header nav a:hover {
   text-underline-offset: 0.3em;
 }
 .solid {
-  color: #fff;
+  color: var(--on-ink);
   background: var(--ink);
   border-radius: 0.6rem;
 }
@@ -338,6 +394,11 @@ header nav .solid:hover {
   height: auto;
   will-change: transform;
   animation: sink var(--d) linear var(--t) infinite;
+}
+/* The drifting stickers are baked with an 80% wash of light paper. */
+.dark .falling img {
+  filter: brightness(0.66) contrast(5) saturate(1.5);
+  opacity: 0.3;
 }
 @keyframes sink {
   from {
@@ -427,7 +488,7 @@ h1 {
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-  background: #fff;
+  background: var(--paper);
   border-radius: 0.95rem;
   box-shadow:
     0 1px 2px #16181d33,
@@ -446,6 +507,8 @@ h1 {
   color: var(--red);
 }
 .steps img {
+  user-select: none;
+  pointer-events: none;
   width: calc(4.9 * var(--unit));
   height: calc(4.6 * var(--unit));
   object-fit: contain;
@@ -603,7 +666,7 @@ h1 {
   stroke-dasharray: 0 693 228 9999;
 }
 .by:has(a:hover) .under {
-  stroke: #b81f36;
+  stroke: var(--link-hover);
 }
 .by.small {
   display: none;
@@ -613,7 +676,7 @@ h1 {
   text-decoration: none;
 }
 .by a:hover {
-  fill: #b81f36;
+  fill: var(--link-hover);
 }
 /* its middle is level with the button's: the caption hangs below */
 .cert-peek {
@@ -687,7 +750,7 @@ h1 {
 }
 .cert-show .about {
   padding: 1.7rem;
-  background: #fff;
+  background: var(--paper);
   border-radius: 1.2rem;
 }
 .cert-show h2 {
@@ -723,7 +786,7 @@ h1 {
     700 1.7rem/1 Phantom,
     sans-serif;
   color: var(--ink);
-  background: #fff;
+  background: var(--paper);
   border: 0;
   border-radius: 50%;
   box-shadow: 0 2px 8px #0006;
@@ -853,7 +916,7 @@ h1 {
   justify-self: center;
   width: min(100%, 28rem);
   padding: 1.8rem;
-  background: #fff;
+  background: var(--paper);
   border: 4px solid var(--red);
   border-radius: 1.2rem;
   box-shadow: 0 14px 34px #16181d33;
@@ -888,7 +951,7 @@ h1 {
   font:
     700 1.05rem Phantom,
     sans-serif;
-  color: #fff;
+  color: var(--on-ink);
   background: var(--ink);
   border: 0;
   border-radius: 0.6rem;
@@ -1119,7 +1182,7 @@ h1 {
   min-height: 100svh;
   padding: clamp(4rem, 9vw, 8rem) var(--gutter) 0;
   color: #f1f3f6;
-  background: var(--ink);
+  background: #16181d;
 }
 .faq h2,
 .answers,
@@ -1135,7 +1198,7 @@ h1 {
 details {
   border-top: 1px solid #3a404c;
 }
-details:last-child {
+details:last-of-type {
   border-bottom: 1px solid #3a404c;
 }
 summary {
@@ -1161,7 +1224,7 @@ summary::after {
 details[open] summary::after {
   content: '-';
 }
-details p {
+.answers details p {
   max-width: 38em;
   margin: 0 0 1.5rem;
   color: #c3c9d3;
@@ -1347,6 +1410,7 @@ h1 {
     top: -0.025em;
   }
   .hero {
+    overflow-x: clip;
     padding-bottom: 12svh;
   }
   .journey {

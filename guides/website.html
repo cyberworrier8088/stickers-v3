@@ -3,12 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Make a personal website - Hack Club Stickers</title>
+    <title>Make your own website - Hack Club Stickers</title>
     <meta
       name="description"
-      content="Build your own website with HTML, CSS and JavaScript, and put it online for free."
+      content="Make a small website for something you care about, then put it online."
     />
-    <meta name="theme-color" content="#dfe3e8" />
+    <script src="/theme.js"></script>
     <link rel="icon" href="/logo.webp" />
     <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/style.css" />
@@ -33,86 +33,123 @@
     <main class="page guide">
       <nav aria-label="In this guide">
         <ol>
-          <li><a href="#editor">Get a code editor</a></li>
-          <li><a href="#hackatime">Turn on Hackatime</a></li>
-          <li><a href="#github">Set up GitHub</a></li>
-          <li><a href="#html">Write the page</a></li>
-          <li><a href="#css">Make it look good</a></li>
-          <li><a href="#js">Make it do something</a></li>
+          <li><a href="#editor">Editor</a></li>
+          <li><a href="#hackatime">Hackatime</a></li>
+          <li><a href="#github">GitHub</a></li>
+          <li><a href="#html">First version</a></li>
+          <li><a href="#css">Style</a></li>
+          <li><a href="#js">Interaction</a></li>
           <li><a href="#yours">Make it yours</a></li>
-          <li><a href="#online">Put it online</a></li>
-          <li><a href="#readme">Write a README</a></li>
-          <li><a href="#ai">Say how you used AI</a></li>
+          <li><a href="#online">Publish</a></li>
+          <li><a href="#readme">README</a></li>
+          <li><a href="#ai">AI use</a></li>
           <li><a href="#ship">Ship it</a></li>
         </ol>
       </nav>
       <article>
         <img class="doodle" src="/doodles/waving.svg" alt="" />
-        <h1>Make a personal website</h1>
+        <h1>Make your own website</h1>
         <p class="lead">
-          You'll build a page about you, with a sticker wall people can click on. Then you'll put it
-          online for free.
+          What would you put on a page if you knew your best friend was going to open it?
         </p>
         <p>
-          You don't need to know anything yet.
-          <a href="/guides/code/website/index.html" target="_blank">See the finished example</a>.
+          Try
+          <a href="/guides/code/website/index.html" target="_blank" rel="noreferrer"
+            >Sam's sticker wall</a
+          >. Click a few times. You can borrow the code below, or build something else entirely.
+        </p>
+        <p class="quiet">
+          Already have a page? Jump to <a href="#yours">make one change</a> or
+          <a href="#ship">the shipping checklist</a>.
         </p>
         <!-- include: setup.part -->
         <section id="html">
           <img class="doodle" src="/doodles/code.svg" alt="" />
-          <h2>Write the page</h2>
+          <h2>Get your idea on the page</h2>
           <p>
-            HTML is what's on the page: headings, text, lists, buttons. In VS Code, make a new file
-            called <code>index.html</code> and put this in it:
+            Make a file called <code>index.html</code>. Try writing a heading like
+            <code>&lt;h1&gt;My frog collection&lt;/h1&gt;</code> or use the starter below.
           </p>
-          <div class="codebox">
-            <span class="name">index.html</span>
-            <pre><!-- code: website/index.html --></pre>
-          </div>
+          <details class="sample">
+            <summary>Show the starter page</summary>
+            <div class="codebox">
+              <span class="name">index.html</span>
+              <pre><!-- code: website/index.html --></pre>
+            </div>
+          </details>
           <p>
             Save it, then find the file on your computer and double-click it. Your page opens in the
             browser!
           </p>
           <p>
             Most things in HTML come in pairs. <code>&lt;h1&gt;</code> starts a big heading and
-            <code>&lt;/h1&gt;</code> ends it. Change Sam's name to yours, save, and refresh the
-            browser.
+            <code>&lt;/h1&gt;</code> ends it. If you used the starter, change Sam's name and the
+            first paragraph. If you wrote your own heading, add a sentence below it inside
+            <code>&lt;p&gt;</code> and <code>&lt;/p&gt;</code>. Save and refresh to see your
+            changes.
           </p>
         </section>
         <section id="css">
-          <h2>Make it look good</h2>
+          <h2>Pick a look</h2>
           <p>
-            CSS is how it looks. Make a second file called <code>style.css</code>, in the same
-            folder:
+            Make <code>style.css</code> in the same folder. Try <code>h1 { color: green; }</code> to
+            turn your heading green.
           </p>
-          <div class="codebox">
-            <span class="name">style.css</span>
-            <pre><!-- code: website/style.css --></pre>
-          </div>
+          <details class="sample">
+            <summary>Show the sample style</summary>
+            <div class="codebox">
+              <span class="name">style.css</span>
+              <pre><!-- code: website/style.css --></pre>
+            </div>
+          </details>
           <p>
             Each block picks something and describes it. <code>h1</code> means every big heading,
             <code>#wall</code> means the one thing with <code>id="wall"</code>, and
             <code>.sticker</code> means everything with that class.
           </p>
           <p>
-            Colours are written like <code>#2f7d4a</code>. VS Code shows a little square next to
-            each one. Hover over it to pick another.
+            If you wrote your own HTML, put
+            <code>&lt;link rel="stylesheet" href="style.css"&gt;</code> above the heading. The
+            starter already has it in the <code>&lt;head&gt;</code>.
+          </p>
+          <p>
+            Save both files and refresh. Try a different colour. In VS Code, hover over the little
+            square next to a colour like <code>#2f7d4a</code> to pick one.
           </p>
         </section>
         <section id="js">
-          <h2>Make it do something</h2>
+          <h2>What happens when you click?</h2>
           <p>
-            JavaScript is what happens when people use it. Make a third file called
-            <code>script.js</code>:
+            Make <code>script.js</code> in the same folder. Pick the example that fits your page, or
+            give your visitors something else to try.
           </p>
-          <div class="codebox">
-            <span class="name">script.js</span>
-            <pre><!-- code: website/script.js --></pre>
-          </div>
+          <details class="sample">
+            <summary>Add a frog button to your own page</summary>
+            <p>
+              Add <code>&lt;button id="frog"&gt;One more frog&lt;/button&gt;</code> followed by
+              <code>&lt;script src="script.js"&gt;&lt;/script&gt;</code> at the end of your page.
+              Put this in <code>script.js</code>.
+            </p>
+            <div class="codebox">
+              <pre>
+const button = document.querySelector('#frog');
+button.addEventListener('click', () =&gt; {
+  document.body.append('🐸');
+});</pre>
+            </div>
+          </details>
+          <details class="sample">
+            <summary>Make Sam's sticker wall work</summary>
+            <p>This uses the wall, counter and clear button from the starter page.</p>
+            <div class="codebox">
+              <span class="name">script.js</span>
+              <pre><!-- code: website/script.js --></pre>
+            </div>
+          </details>
           <p>
-            Refresh and click the wall. <code>addEventListener</code> means "when this happens, do
-            that". Here, a click makes a new sticker, puts it under your mouse, and adds one to the
-            count.
+            Save and refresh. Each click should give you another frog or leave a sticker on the
+            wall. <code>addEventListener</code> tells the browser what to do each time someone
+            clicks.
           </p>
           <p>
             Nothing happening? Press <kbd>F12</kbd> in your browser and open
@@ -121,10 +158,10 @@
         </section>
         <section id="yours">
           <img class="doodle" src="/doodles/drawing.png" alt="" />
-          <h2>Make it yours</h2>
+          <h2>Make the next change yours</h2>
           <p>
-            This is the important part. Right now it's our website, so change it until it isn't. A
-            few ideas:
+            What would make someone click a second time? A different frog? A secret message on click
+            number ten? Here are a few other ideas.
           </p>
           <ul>
             <li>Use your own pictures as stickers instead of emojis</li>
@@ -137,7 +174,7 @@
             </li>
           </ul>
           <p>
-            When you're stuck on how to do something,
+            Try one small change first. When you're stuck on how to do it,
             <a
               href="https://developer.mozilla.org/en-US/docs/Learn_web_development"
               target="_blank"
@@ -167,7 +204,11 @@
               <code>your-username.github.io/your-project</code>.
             </li>
           </ol>
-          <p>That's the link you'll ship. Send it to someone!</p>
+          <p>
+            That's the link you'll ship. Open it on your phone, then send it to someone who'd enjoy
+            it.
+          </p>
+          <p>Ask what they tried first. If they got stuck, you have a good next change.</p>
         </section>
         <!-- include: finish.part -->
       </article>
