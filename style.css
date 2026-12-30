@@ -1198,7 +1198,7 @@ h1 {
 details {
   border-top: 1px solid #3a404c;
 }
-details:last-child {
+details:last-of-type {
   border-bottom: 1px solid #3a404c;
 }
 summary {
@@ -1224,7 +1224,7 @@ summary::after {
 details[open] summary::after {
   content: '-';
 }
-details p {
+.answers details p {
   max-width: 38em;
   margin: 0 0 1.5rem;
   color: #c3c9d3;

@@ -319,6 +319,7 @@
   .walk {
     grid-template-columns: 1fr;
     padding-top: 5rem;
+    overflow-x: clip;
   }
   .trail {
     margin-top: 0;
@@ -357,13 +358,7 @@
   }
   .move {
     grid-column: 1;
-    position: sticky;
-    bottom: 1rem;
-    z-index: 3;
-    pointer-events: none;
-  }
-  .move a {
-    pointer-events: auto;
+    gap: 0.75rem;
   }
 }
 @media (max-width: 760px) {
@@ -634,6 +629,26 @@
   border-radius: 0.8rem;
   tab-size: 4;
 }
+.guide .sample {
+  margin-top: 1rem;
+  border-color: var(--line);
+}
+.guide .sample summary {
+  width: fit-content;
+  padding: 0.75rem 0;
+  font-weight: 700;
+  cursor: pointer;
+}
+.guide .sample + .sample {
+  margin-top: 0;
+}
+.guide .sample summary::after {
+  color: var(--link-hover);
+}
+.guide .sample summary:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
 .guide :not(pre) > code,
 .step code {
   padding: 0.1em 0.35em;
@@ -658,6 +673,9 @@
 .codebox {
   position: relative;
   clear: right;
+}
+.codebox pre {
+  padding-bottom: 3.5rem;
 }
 .codebox .name {
   display: block;
@@ -705,6 +723,24 @@
   }
   .guide > nav ol {
     columns: 2;
+  }
+}
+@media (max-width: 720px) {
+  .guide > nav ol {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    white-space: nowrap;
+  }
+  .guide > nav li {
+    flex: 0 0 auto;
+    margin: 0;
+  }
+  .guide > nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
   }
 }
 
@@ -1317,18 +1353,8 @@ legend {
   justify-content: center;
 }
 .walk:has(.hello.now) .move {
-  position: sticky;
-  bottom: 1rem;
-  z-index: 3;
   width: 100%;
   margin-inline: auto;
-  pointer-events: none;
-}
-.move a {
-  pointer-events: auto;
-}
-/* Next lines up with the note */
-.walk:has(.hello.now) .move {
   max-width: 48rem;
 }
 @keyframes euan-wave {
