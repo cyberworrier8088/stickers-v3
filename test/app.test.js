@@ -223,6 +223,15 @@ test('signing out ends the session on the server', async () => {
   assert.equal((await sam.call('me')).body.user, null);
 });
 
+test('old catalog links open the stickers section', async () => {
+  for (const path of ['/catalog', '/catalog/']) {
+    const res = await go(path);
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get('location'), '/rewards.html#stickers');
+  }
+  assert.match(await (await go('/rewards.html')).text(), /<section class="shelf" id="stickers">/);
+});
+
 test('only public files are served', async () => {
   for (const ok of [
     '/',

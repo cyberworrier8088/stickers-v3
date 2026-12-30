@@ -584,6 +584,8 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     let m;
 
     if (pathname === '/guides') return redirect(res, '/guides/');
+    if (pathname === '/catalog' || pathname === '/catalog/')
+      return redirect(res, '/rewards.html#stickers');
     if (pathname === '/healthz') return json(res, { ok: true });
     if (is('GET', '/auth/start')) return start(req, res);
     if (is('GET', '/auth/login')) return startSignIn(req, res, url.searchParams, false);

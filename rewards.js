@@ -23,6 +23,9 @@ fetch('/rewards.json')
     $('#kit').replaceWith(
       el('p.problem', {}, "We couldn't load these. Refresh the page to try again.")
     );
+  })
+  .finally(() => {
+    if ($('#stickers:target')) $('#stickers').scrollIntoView({ behavior: 'instant' });
   });
 
 // ---------- stickers, from Airtable by way of our server ----------
