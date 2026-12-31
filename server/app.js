@@ -644,7 +644,13 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         res.setHeader('set-cookie', setCookie('session', '', 0));
         return json(res, { ok: true });
       }
-      if (is('GET', '/api/stickers')) return json(res, { stickers: await stickers.all() });
+      if (is('GET', '/api/stickers')) {
+        const all = await stickers.all();
+        const name = url.searchParams.get('sticker')?.trim().toLowerCase();
+        return json(res, {
+          stickers: name ? all.filter((sticker) => sticker.name.toLowerCase().includes(name)) : all,
+        });
+      }
       if (is('GET', '/api/checklist'))
         return json(res, { items: await checklist.status(await withSlack(await needUser(req))) });
       if (is('GET', '/api/hackatime'))

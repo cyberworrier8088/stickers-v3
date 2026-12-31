@@ -45,7 +45,7 @@ The sticker list comes from Airtable. Set `AIRTABLE_PAT` (it only needs `data.re
 
 #### Sticker API
 
-`GET /api/stickers` returns the public sticker list as JSON. It needs no login or API key and returns the full list without filters or pagination.
+`GET /api/stickers` returns the public sticker list as JSON. It needs no login or API key. Add `?sticker=Trail` to match part of a sticker name, ignoring case. The response keeps the same shape; no matches return an empty `stickers` array.
 
 ```js
 const response = await fetch('/api/stickers');

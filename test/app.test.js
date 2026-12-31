@@ -598,6 +598,25 @@ test('the sticker list comes from Airtable, without its private columns', async 
   );
 });
 
+test('the sticker API can filter names', async () => {
+  world.airtable = [sticker(1), sticker(2), sticker(3)];
+
+  const found = await (await go('/api/stickers?sticker=%20iCkEr%202%20')).json();
+  assert.deepEqual(
+    found.stickers.map((s) => s.name),
+    ['Sticker 2']
+  );
+
+  const missing = await (await go('/api/stickers?sticker=not%20here')).json();
+  assert.deepEqual(missing, { stickers: [] });
+
+  const all = await (await go('/api/stickers?sticker=%20%20')).json();
+  assert.deepEqual(
+    all.stickers.map((s) => s.name),
+    ['Sticker 3', 'Sticker 2', 'Sticker 1']
+  );
+});
+
 test('sticker pictures are kept, and expired links are renewed', async () => {
   world.airtable = [sticker(7, {}, '?old')];
   await go('/api/stickers');
