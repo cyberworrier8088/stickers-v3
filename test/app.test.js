@@ -576,6 +576,16 @@ const sticker = (n, fields = {}, link = '') => ({
   },
 });
 
+test('the first request uses saved stickers while Airtable refreshes', async () => {
+  const saved = [{ name: 'Saved sticker' }];
+  db.run("INSERT INTO meta (key, value) VALUES ('stickers', ?)", JSON.stringify(saved));
+  world.airtable = [sticker(1)];
+  const first = await (await go('/api/stickers')).json();
+  assert.deepEqual(first.stickers, saved);
+  const next = await (await go('/api/stickers')).json();
+  assert.equal(next.stickers[0].name, 'Sticker 1');
+});
+
 test('the sticker list comes from Airtable, without its private columns', async () => {
   world.airtable = [
     sticker(1, { event_URL: 'juice.hackclub.com', Event: 'Juice' }),

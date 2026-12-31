@@ -1,6 +1,7 @@
 import { api, el } from './site.js';
 
 const $ = (q) => document.querySelector(q);
+const mobile = matchMedia('(max-width: 760px)');
 
 // ---------- things to get you started: edit rewards.json ----------
 fetch('/rewards.json')
@@ -32,8 +33,10 @@ fetch('/rewards.json')
 const search = $('#search'),
   events = $('#event'),
   count = $('#count'),
-  wall = $('#wall');
-let shown = [];
+  wall = $('#wall'),
+  more = $('#more');
+let stickers = [],
+  matches = [];
 
 function card(s) {
   const event =
@@ -61,40 +64,46 @@ function card(s) {
     (s.shiny || s.sheet) &&
       el('span.kinds', {}, s.shiny && el('b', {}, 'Shiny'), s.sheet && el('b', {}, 'Sheet'))
   );
-  return {
-    node,
-    event: s.event || '',
+  return node;
+}
+function filter() {
+  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+  matches = stickers.filter(
+    (s) => (!events.value || s.event === events.value) && words.every((w) => s.words.includes(w))
+  );
+  wall.replaceChildren();
+  more.parentElement.hidden = !matches.length;
+  loadMore();
+}
+function loadMore() {
+  const start = wall.childElementCount;
+  const batch = matches.slice(start, start + (mobile.matches ? 24 : 60));
+  wall.append(...batch.map((s) => (s.node ??= card(s))));
+  const shown = wall.childElementCount;
+  const total = matches.length;
+  more.hidden = shown === total;
+  count.textContent = total
+    ? `${shown < total ? `${shown} of ` : ''}${total} ${total === 1 ? 'sticker' : 'stickers'}`
+    : 'No stickers match that. Try another word.';
+}
+try {
+  const result = await api('stickers');
+  stickers = result.stickers.map((s) => ({
+    ...s,
     words: [s.name, s.artist, s.event, s.shiny && 'shiny', s.sheet && 'sheet']
       .filter(Boolean)
       .join(' ')
       .toLowerCase(),
-  };
-}
-function filter() {
-  const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
-  let n = 0;
-  for (const c of shown) {
-    const yes =
-      (!events.value || c.event === events.value) && words.every((w) => c.words.includes(w));
-    c.node.hidden = !yes;
-    n += yes;
-  }
-  count.textContent = n
-    ? `${n} ${n === 1 ? 'sticker' : 'stickers'}`
-    : 'No stickers match that. Try another word.';
-}
-try {
-  const { stickers } = await api('stickers');
-  shown = stickers.map(card);
+  }));
   events.append(
     ...[...new Set(stickers.map((s) => s.event).filter(Boolean))]
       .sort((a, b) => a.localeCompare(b))
       .map((e) => el('option', { value: e }, e))
   );
-  wall.append(...shown.map((c) => c.node));
   filter();
   search.addEventListener('input', filter);
   events.addEventListener('change', filter);
+  more.addEventListener('click', loadMore);
 } catch (e) {
   count.textContent = e.message;
 }

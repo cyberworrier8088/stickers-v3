@@ -1231,8 +1231,6 @@ html:has(#stickers:target) {
   line-height: 1.35;
   text-align: center;
   overflow-wrap: anywhere;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 14rem;
 }
 .wall img {
   width: 100%;
@@ -1266,6 +1264,18 @@ html:has(#stickers:target) {
 }
 .wall .no-art img {
   visibility: hidden;
+}
+.page .catalog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  max-width: none;
+  margin-top: 2rem;
+}
+.catalog-actions a {
+  padding-block: 0.65rem;
 }
 @media (max-width: 760px) {
   .wall {
