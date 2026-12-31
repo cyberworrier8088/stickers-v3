@@ -97,13 +97,15 @@ export function createStickers({ config, db, fetch, root, webUrl, pictureType, l
 
   /** Newest first. Falls back to our last copy, then to the stickers that come with the site. */
   async function all() {
+    if (!list) {
+      const saved = db.get("SELECT value FROM meta WHERE key = 'stickers'")?.value;
+      if (saved) list = JSON.parse(saved);
+    }
     if (config.airtable.token && Date.now() > nextLook) {
       const wait = refresh();
       if (!list) await wait; // otherwise answer now, and have the new list ready for the next person
     }
     if (list) return list;
-    const saved = db.get("SELECT value FROM meta WHERE key = 'stickers'")?.value;
-    if (saved) return JSON.parse(saved);
     const bundled = JSON.parse(await readFile(join(root, 'stickers', 'manifest.json'), 'utf8'));
     return bundled.map((s) => ({
       id: s.file,
