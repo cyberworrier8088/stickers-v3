@@ -107,7 +107,11 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     );
   const setCookie = (name, value, age) =>
     `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${secure}`;
-  const isReviewer = (user) => Boolean(user.slack_id && config.reviewers.includes(user.slack_id));
+  const isAdmin = (user) => Boolean(user.slack_id && config.admins.includes(user.slack_id));
+  const isReviewer = (user) =>
+    Boolean(user.slack_id && (config.reviewers.includes(user.slack_id) || isAdmin(user)));
+  const isArtistReviewer = (user) =>
+    Boolean(user.slack_id && (config.artistReviewers.includes(user.slack_id) || isAdmin(user)));
 
   async function whoIs(req) {
     const token = cookies(req).session;
@@ -127,6 +131,16 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   async function needReviewer(req) {
     const user = await needUser(req);
     if (!isReviewer(user)) throw new Oops(403, 'Only reviewers can do that.');
+    return user;
+  }
+  async function needArtistReviewer(req) {
+    const user = await needUser(req);
+    if (!isArtistReviewer(user)) throw new Oops(403, 'Only art reviewers can do that.');
+    return user;
+  }
+  async function needAdmin(req) {
+    const user = await needUser(req);
+    if (!isAdmin(user)) throw new Oops(403, 'Only admins can do that.');
     return user;
   }
 
@@ -743,6 +757,118 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return { has_image: true };
   }
 
+  async function reviewArtwork(reviewer, id, input) {
+    const artwork = db.get(
+      'SELECT artworks.*, users.slack_id AS maker_slack FROM artworks JOIN users ON users.id = user_id WHERE artworks.id = ?',
+      id
+    );
+    if (!artwork) throw new Oops(404, "We can't find that design.");
+    if (artwork.user_id === reviewer.id)
+      throw new Oops(403, 'Someone else has to review your design.');
+    const decision = input.decision;
+    const note = (typeof input.note === 'string' ? input.note : '').trim().slice(0, 2000);
+    const fields = {};
+    if (!['approved', 'changes', 'rejected'].includes(decision))
+      fields.decision = 'Choose a decision.';
+    if (note.length < 10) fields.note = 'Leave the artist a useful note.';
+    if (Object.keys(fields).length) throw new Oops(422, 'A few things need fixing.', fields);
+    db.tx(() => {
+      if (
+        !db.run(
+          "UPDATE artworks SET status = ?, updated_at = ? WHERE id = ? AND status = 'submitted' AND submitted_at = ?",
+          decision,
+          Date.now(),
+          id,
+          Number.isSafeInteger(input.submitted_at) ? input.submitted_at : null
+        ).changes
+      )
+        throw new Oops(409, 'This design changed. Refresh the queue before reviewing it.');
+      const now = Date.now();
+      db.run(
+        'INSERT INTO artwork_reviews (artwork_id, reviewer_id, decision, note, created_at) VALUES (?, ?, ?, ?, ?)',
+        id,
+        reviewer.id,
+        decision,
+        note,
+        now
+      );
+    });
+    if (artwork.maker_slack) {
+      const says = {
+        approved: 'was accepted for the sticker catalog.',
+        changes: 'needs a few changes before another review.',
+        rejected: 'was not accepted for the sticker catalog.',
+      }[decision];
+      await slack.dm(
+        artwork.maker_slack,
+        `Your sticker design *${escapeSlack(artwork.title)}* ${says}\n>${escapeSlack(note).replace(/\n/g, '\n>')}\n${config.baseUrl}/artist.html`
+      );
+    }
+    return { ok: true };
+  }
+
+  function artworkPage(params, user, status) {
+    const rows = db.all(
+      `SELECT a.*, u.name AS maker, a.updated_at AS queued_at
+       FROM artworks a JOIN users u ON u.id = a.user_id
+       WHERE a.status = ? AND (a.updated_at, a.id) > (?, ?)
+       ORDER BY a.updated_at, a.id LIMIT ?`,
+      status,
+      ...after(params),
+      pageSize + 1
+    );
+    const next_cursor = nextCursor(rows);
+    return {
+      artworks: rows.map((row) => ({
+        ...showArtwork(row),
+        own: row.user_id === user.id,
+      })),
+      total: db.get('SELECT COUNT(*) AS n FROM artworks WHERE status = ?', status).n,
+      next_cursor,
+    };
+  }
+
+  async function publishArtwork(admin, id, input) {
+    const recordId = typeof input.record_id === 'string' ? input.record_id.trim() : '';
+    if (!/^rec[A-Za-z0-9]{8,30}$/.test(recordId))
+      throw new Oops(422, 'Enter the Airtable record ID that was created for this design.', {
+        record_id: 'Airtable record IDs start with rec.',
+      });
+    const pending = db.get('SELECT * FROM artworks WHERE id = ?', id);
+    if (!pending) throw new Oops(404, "We can't find that design.");
+    if (pending.user_id === admin.id)
+      throw new Oops(403, 'Another admin has to add your own design to the catalog.');
+    if (pending.status !== 'approved')
+      throw new Oops(409, 'This design is no longer waiting for the catalog.');
+    if (!(await stickers.all()).some((sticker) => sticker.id === recordId))
+      throw new Oops(
+        409,
+        'That record is not in the public sticker list yet. Check the Airtable entry and try again after the catalog refreshes.'
+      );
+    let artwork;
+    db.tx(() => {
+      artwork = db.get('SELECT * FROM artworks WHERE id = ?', id);
+      if (!artwork) throw new Oops(404, "We can't find that design.");
+      if (artwork.user_id === admin.id)
+        throw new Oops(403, 'Another admin has to add your own design to the catalog.');
+      if (db.get('SELECT 1 FROM artworks WHERE catalog_record_id = ? AND id <> ?', recordId, id))
+        throw new Oops(409, 'That Airtable record is already linked to another design.');
+      if (
+        !db.run(
+          "UPDATE artworks SET status = 'published', catalog_record_id = ?, published_at = ?, published_by = ?, image_key = NULL, image_bytes = 0, updated_at = ? WHERE id = ? AND status = 'approved'",
+          recordId,
+          Date.now(),
+          admin.id,
+          Date.now(),
+          id
+        ).changes
+      )
+        throw new Oops(409, 'This design is no longer waiting for the catalog.');
+    });
+    if (artwork.image_key) await unlink(join(artistArt, artwork.image_key)).catch(() => {});
+    return { ok: true };
+  }
+
   // ---------- answering ----------
   function redirect(res, to) {
     res.writeHead(302, { location: to, 'cache-control': 'no-store' }).end();
@@ -835,6 +961,8 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     const is = (method, path) => req.method === method && pathname === path;
     let m;
 
+    if (pathname === '/artist-admin.html') return redirect(res, '/admin.html#catalog');
+    if (pathname === '/artist-review.html') return redirect(res, '/review.html#art');
     if (pathname === '/guides') return redirect(res, '/guides/');
     if (pathname === '/catalog' || pathname === '/catalog/')
       return redirect(res, '/rewards.html#stickers');
@@ -886,6 +1014,8 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
             name: user.name,
             slack: Boolean(user.slack_id),
             reviewer: isReviewer(user),
+            artist_reviewer: isArtistReviewer(user),
+            admin: isAdmin(user),
             verified: user.verification === 'verified',
             tokens: balance(user),
           },
@@ -978,7 +1108,12 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         const user = await needUser(req);
         const artwork = db.get('SELECT * FROM artworks WHERE id = ?', Number(m[1]));
         if (!artwork) throw new Oops(404, "We can't find that design.");
-        if (artwork.user_id !== user.id) throw new Oops(404, "We can't find that design.");
+        if (
+          artwork.user_id !== user.id &&
+          !(isArtistReviewer(user) && artwork.status === 'submitted') &&
+          !(isAdmin(user) && artwork.status === 'approved')
+        )
+          throw new Oops(404, "We can't find that design.");
         if (!/^[a-f0-9]{32}\.webp$/.test(artwork.image_key || ''))
           throw new Oops(404, 'That image is no longer available.');
         let bytes;
@@ -1057,6 +1192,27 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         return json(res, showArtwork(ownArtwork(user, id)));
       }
 
+      if (is('GET', '/api/review/artworks')) {
+        const reviewer = await needArtistReviewer(req);
+        return json(res, artworkPage(url.searchParams, reviewer, 'submitted'));
+      }
+      if ((m = pathname.match(/^\/api\/review\/artworks\/(\d{1,15})$/)) && req.method === 'POST') {
+        const reviewer = await needArtistReviewer(req);
+        limitAction(reviewer.id, 'review', 100);
+        return json(res, await reviewArtwork(reviewer, Number(m[1]), await readJson(req)));
+      }
+      if (is('GET', '/api/admin/artworks')) {
+        const admin = await needAdmin(req);
+        return json(res, artworkPage(url.searchParams, admin, 'approved'));
+      }
+      if (
+        (m = pathname.match(/^\/api\/admin\/artworks\/(\d{1,15})\/catalog$/)) &&
+        req.method === 'POST'
+      ) {
+        const admin = await needAdmin(req);
+        limitAction(admin.id, 'catalog', 100);
+        return json(res, await publishArtwork(admin, Number(m[1]), await readJson(req)));
+      }
       if ((m = pathname.match(/^\/api\/projects\/(\d{1,15})(\/ship|\/screenshot)?$/))) {
         const user = await needUser(req),
           id = Number(m[1]);

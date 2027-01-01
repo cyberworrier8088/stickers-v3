@@ -1086,6 +1086,35 @@ legend {
 }
 
 /* ---------- reviewing ---------- */
+.review-switch {
+  display: flex;
+  gap: 0.4rem;
+  margin-block: 1rem;
+}
+.review-switch a {
+  padding: 0.65rem 1.2rem;
+  border-radius: 0.6rem;
+  font-weight: bold;
+}
+.review-switch [aria-current] {
+  background: var(--paper);
+  color: var(--ink);
+  text-decoration: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .review-switch ~ section:not([hidden]) {
+    animation: queue-in 0.18s ease-out;
+  }
+  #panel-art {
+    --slide: 10px;
+  }
+  @keyframes queue-in {
+    from {
+      opacity: 0.6;
+      transform: translateX(var(--slide, -10px));
+    }
+  }
+}
 .queue {
   display: grid;
   gap: 1.8rem;
@@ -1157,7 +1186,23 @@ legend {
 .artist-form h2 {
   margin-bottom: 1rem;
 }
-#more-projects {
+.artist-decision {
+  min-width: 0;
+  margin-top: 1.4rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--line);
+}
+.artist-decision h3 {
+  margin-bottom: 0.8rem;
+}
+.artist-decision .pick {
+  max-width: 32rem;
+}
+.artist-decision .problem {
+  margin-top: 1rem;
+}
+#more-projects,
+#more {
   margin-top: 1.2rem;
 }
 @media (max-width: 540px) {

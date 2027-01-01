@@ -1,5 +1,6 @@
 // The reviewers' queue, oldest first.
 import { api, day, el, hours, me } from './site.js';
+import { load as loadArt } from './artist-review.js';
 
 const $ = (q) => document.querySelector(q);
 const AI = { none: 'None', some: 'Some of it', most: 'Most of it' };
@@ -231,8 +232,50 @@ async function loadProjects() {
 }
 
 const user = await me;
-if (!user?.reviewer)
-  $('#count').textContent = user
-    ? 'Only reviewers can see this page.'
-    : 'Sign in as a reviewer to see this page.';
-else await loadProjects();
+const tabs = $('.review-switch');
+const loaded = new Set();
+
+function selectQueue() {
+  const art =
+    location.hash === '#art' ||
+    (location.hash !== '#projects' && !user?.reviewer && user?.artist_reviewer);
+  const key = art ? 'art' : 'projects';
+  const allowed = art ? user?.artist_reviewer : user?.reviewer;
+  tabs.hidden = !user || !(user.reviewer || user.artist_reviewer);
+  for (const tab of tabs.children) {
+    const selected = tab.hash === '#' + key;
+    if (selected) tab.setAttribute('aria-current', 'page');
+    else tab.removeAttribute('aria-current');
+    $('#panel-' + tab.hash.slice(1)).hidden = !selected || !allowed;
+  }
+  $('#access').hidden = allowed || false;
+  if (!allowed) {
+    $('#access').textContent = user
+      ? 'You don’t have access to this queue. Contact an admin to request access.'
+      : 'Sign in as a reviewer to see this queue.';
+    return;
+  }
+  if (loaded.has(key)) return;
+  loaded.add(key);
+  if (art) loadArt();
+  else loadProjects();
+}
+// Start swipes on the switch so scrolling a long review never changes queues.
+let start;
+tabs.addEventListener(
+  'touchstart',
+  (event) => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  },
+  { passive: true }
+);
+tabs.addEventListener('touchend', (event) => {
+  if (!start) return;
+  const end = event.changedTouches[0];
+  const dx = end.clientX - start.clientX;
+  if (Math.abs(dx) > 45 && Math.abs(dx) > 2 * Math.abs(end.clientY - start.clientY))
+    location.hash = dx < 0 ? 'art' : 'projects';
+  start = null;
+});
+window.addEventListener('hashchange', selectQueue);
+selectQueue();

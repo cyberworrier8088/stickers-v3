@@ -107,6 +107,8 @@ me.then((user) => {
       ?.replaceWith(el('a.go', { href: '/dashboard.html' }, 'Your projects'));
   }
   const nav = document.querySelector('header nav');
-  if (user?.reviewer) nav?.prepend(el('a', { href: '/review.html' }, 'review'));
+  if (user?.reviewer || user?.artist_reviewer)
+    nav?.prepend(el('a', { href: '/review.html' }, 'review'));
   if (user) nav?.prepend(el('a', { href: '/artist.html' }, 'art'));
+  if (user?.admin) nav?.prepend(el('a', { href: '/admin.html' }, 'admin'));
 });

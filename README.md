@@ -64,11 +64,13 @@ The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to
 
 People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project.
 
-Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it.
+Reviewers switch between their queues on `/review.html`. Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it. Admins finish catalog entries at `/admin.html`.
 
 ### Artist portal
 
-Drawing art is optional. Signed-in members can save sticker design drafts at `/artist.html`. Credit starts with the name on their Hack Club account and can be changed. A submission needs a Lapse recording, an AI-use disclosure, and confirmation that it follows the art rules; a project link and shared Hackatime link are optional. Fully AI-generated designs are not accepted. Pending image files stay in `DATA_DIR/artist-art`, so include that directory in the normal private data backup and access controls.
+Drawing art is optional. Signed-in members can save sticker design drafts at `/artist.html`. Credit starts with the name on their Hack Club account and can be changed. A submission needs a Lapse recording, an AI-use disclosure, and confirmation that it follows the art rules; a project link and shared Hackatime link are optional. Fully AI-generated designs are not accepted. Art reviewers are listed separately in `ARTIST_REVIEWER_SLACK_IDS`, so project reviewers do not automatically see pending art. Admins in `ADMIN_SLACK_IDS` can review art and use the catalog handoff page.
+
+Accepting a design sends it to the admin handoff. An admin adds it using the existing Airtable process, then enters the record ID. Check that the record matches the design. The server checks the ID against the public sticker feed and removes the private image after linking it. This app does not write to Airtable. Pending image files stay in `DATA_DIR/artist-art`, so include that directory in the normal private data backup and access controls.
 
 ## Hosting
 
@@ -86,8 +88,8 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `site.js`, `pages.css` | Shared by all the other pages |
 | `start.html` | The walkthrough |
 | `checklist.js` | The checklist, on the walkthrough and dashboard |
-| `dashboard.html`, `project.html`, `review.html` | Your projects, the project form, and the reviewers' queue |
-| `artist.html` | Sticker submissions |
+| `dashboard.html`, `project.html`, `review.html` | Your projects, the project form, and the project review queue |
+| `artist.html`, `review.html`, `admin.html` | Sticker submissions, art review, and catalog handoff |
 | `guides/` | The guides. `*.part` files are sections they share, and `code/` has the code they show |
 | `doodles/` | Orpheus drawings, with credits |
 | `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |

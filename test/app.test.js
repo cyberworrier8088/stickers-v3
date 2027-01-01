@@ -54,6 +54,8 @@ beforeEach(() => {
       AIRTABLE_BASE_ID: 'app',
       AIRTABLE_STICKER_DB_TABLE_ID: 'tbl',
       REVIEWER_SLACK_IDS: 'UREV',
+      ARTIST_REVIEWER_SLACK_IDS: 'UART',
+      ADMIN_SLACK_IDS: 'UADMIN',
       DATA_DIR: dir,
     }),
     dev: false,
@@ -249,6 +251,7 @@ test('only public files are served', async () => {
     '/start.html',
     '/artist.html',
     '/review.html',
+    '/admin.html',
     '/guides/',
     '/guides/website.html',
     '/doodles/waving.svg',
@@ -684,6 +687,37 @@ const ART = {
   ai_use: 'none',
 };
 
+test('artist, project reviewer, art reviewer and admin permissions stay separate', async () => {
+  const member = await signIn('member');
+  const projectReviewer = await signIn('rev');
+  const artReviewer = await signIn('art');
+  const admin = await signIn('admin');
+
+  assert.deepEqual(
+    Object.fromEntries(
+      Object.entries((await member.call('me')).body.user).filter(([key]) =>
+        ['reviewer', 'artist_reviewer', 'admin'].includes(key)
+      )
+    ),
+    { reviewer: false, artist_reviewer: false, admin: false }
+  );
+  assert.equal((await projectReviewer.call('me')).body.user.reviewer, true);
+  assert.equal((await projectReviewer.call('me')).body.user.artist_reviewer, false);
+  assert.equal((await artReviewer.call('me')).body.user.reviewer, false);
+  assert.equal((await artReviewer.call('me')).body.user.artist_reviewer, true);
+  assert.equal((await admin.call('me')).body.user.admin, true);
+  assert.equal((await admin.call('me')).body.user.reviewer, true);
+  assert.equal((await admin.call('me')).body.user.artist_reviewer, true);
+
+  assert.equal((await go('/artist-review.html')).headers.get('location'), '/review.html#art');
+  assert.equal((await artReviewer.call('review')).status, 403);
+  assert.equal((await projectReviewer.call('review/artworks')).status, 403);
+  assert.equal((await artReviewer.call('review/artworks')).status, 200);
+  assert.equal((await member.call('admin/artworks')).status, 403);
+  assert.equal((await artReviewer.call('admin/artworks')).status, 403);
+  assert.equal((await admin.call('admin/artworks')).status, 200);
+});
+
 test('private artwork is owner-only until submission, and uploads are normalized', async () => {
   const maker = await signIn('owner');
   const other = await signIn('other');
@@ -778,6 +812,137 @@ test('submission requires an image, a Lapse link and an honest AI disclosure', a
     200
   );
   assert.equal((await maker.call(`artworks/${shared.body.id}`)).body.status, 'submitted');
+  const reviewer = await signIn('art');
+  assert.equal(
+    (
+      await go(`/api/artworks/${shared.body.id}/image`, {
+        headers: { cookie: reviewer.session },
+      })
+    ).status,
+    200
+  );
+});
+
+test('art reviewers cannot review their own design and decisions reach the artist', async () => {
+  const maker = await signIn('owner');
+  const reviewer = await signIn('art');
+  const own = await reviewer.call('artworks', 'POST', ART);
+  await reviewer.call(`artworks/${own.body.id}/image`, 'PUT', ART_IMAGE);
+  await reviewer.call(`artworks/${own.body.id}/submit`, 'POST', { rules_confirmed: true });
+  assert.equal(
+    (
+      await reviewer.call(`review/artworks/${own.body.id}`, 'POST', {
+        decision: 'approved',
+        note: 'I like my own design.',
+      })
+    ).status,
+    403
+  );
+
+  const work = await maker.call('artworks', 'POST', ART);
+  await maker.call(`artworks/${work.body.id}/image`, 'PUT', ART_IMAGE);
+  const workSent = await maker.call(`artworks/${work.body.id}/submit`, 'POST', {
+    rules_confirmed: true,
+  });
+  assert.equal((await reviewer.call('review/artworks')).body.artworks.length, 2);
+  assert.equal(
+    (
+      await reviewer.call(`review/artworks/${work.body.id}`, 'POST', {
+        submitted_at: workSent.body.submitted_at,
+        decision: 'approved',
+        note: 'Good drawing. Please keep the credit as Sam. <!here>',
+      })
+    ).status,
+    200
+  );
+  assert.equal((await maker.call(`artworks/${work.body.id}`)).body.status, 'approved');
+  assert.ok(world.dms.some((message) => message.text.includes('accepted for the sticker catalog')));
+  assert.ok(world.dms.some((message) => message.text.includes('&lt;!here&gt;')));
+});
+
+test('admin handoff waits until Airtable exposes the record and removes the private copy', async () => {
+  const maker = await signIn('owner');
+  const reviewer = await signIn('art');
+  const admin = await signIn('admin');
+  const work = await maker.call('artworks', 'POST', ART);
+  await maker.call(`artworks/${work.body.id}/image`, 'PUT', ART_IMAGE);
+  const workSent = await maker.call(`artworks/${work.body.id}/submit`, 'POST', {
+    rules_confirmed: true,
+  });
+  await reviewer.call(`review/artworks/${work.body.id}`, 'POST', {
+    submitted_at: workSent.body.submitted_at,
+    decision: 'approved',
+    note: 'Ready for catalog review.',
+  });
+
+  const adminWork = await admin.call('artworks', 'POST', ART);
+  await admin.call(`artworks/${adminWork.body.id}/image`, 'PUT', ART_IMAGE);
+  const adminWorkSent = await admin.call(`artworks/${adminWork.body.id}/submit`, 'POST', {
+    rules_confirmed: true,
+  });
+  await reviewer.call(`review/artworks/${adminWork.body.id}`, 'POST', {
+    submitted_at: adminWorkSent.body.submitted_at,
+    decision: 'approved',
+    note: 'Another admin should add this one.',
+  });
+
+  const id = work.body.id;
+  const image = (account) =>
+    go('/api/artworks/' + id + '/image', { headers: { cookie: account.session } });
+  assert.equal((await image(reviewer)).status, 404);
+  assert.equal((await image(admin)).status, 200);
+  const accepted = (await admin.call('admin/artworks')).body.artworks;
+  assert.equal(accepted.find((artwork) => artwork.id === id).own, false);
+  assert.equal(accepted.find((artwork) => artwork.id === adminWork.body.id).own, true);
+  world.airtable = [sticker('ABCDEFGH123456')];
+  assert.equal(
+    (
+      await admin.call(`admin/artworks/${adminWork.body.id}/catalog`, 'POST', {
+        record_id: 'recABCDEFGH123456',
+      })
+    ).status,
+    403
+  );
+  assert.equal(
+    (
+      await admin.call(`admin/artworks/${id}/catalog`, 'POST', {
+        record_id: 'recNOTINCATALOG1234',
+      })
+    ).status,
+    409
+  );
+  assert.equal(
+    (
+      await admin.call(`admin/artworks/${id}/catalog`, 'POST', {
+        record_id: 'recABCDEFGH123456',
+      })
+    ).status,
+    200
+  );
+  const published = (await maker.call(`artworks/${id}`)).body;
+  assert.equal(published.status, 'published');
+  assert.equal(published.has_image, false);
+  assert.equal((await maker.call(`artworks/${id}/image`)).status, 404);
+
+  const nextMaker = await signIn('another');
+  const nextWork = await nextMaker.call('artworks', 'POST', ART);
+  await nextMaker.call(`artworks/${nextWork.body.id}/image`, 'PUT', ART_IMAGE);
+  const nextWorkSent = await nextMaker.call(`artworks/${nextWork.body.id}/submit`, 'POST', {
+    rules_confirmed: true,
+  });
+  await reviewer.call(`review/artworks/${nextWork.body.id}`, 'POST', {
+    submitted_at: nextWorkSent.body.submitted_at,
+    decision: 'approved',
+    note: 'Approved for the catalog too.',
+  });
+  assert.equal(
+    (
+      await admin.call(`admin/artworks/${nextWork.body.id}/catalog`, 'POST', {
+        record_id: 'recABCDEFGH123456',
+      })
+    ).status,
+    409
+  );
 });
 
 test('artist upload attempts are rate limited', async () => {
@@ -820,10 +985,11 @@ test('a maker can discard a draft and its private image', async () => {
 });
 
 test('a new sign-in without a Slack ID drops previous staff access', async () => {
-  const old = await signIn('rev');
-  const current = await signIn('rev', { slack_id: null });
+  const old = await signIn('admin');
+  const current = await signIn('admin', { slack_id: null });
   for (const session of [old, current]) {
     assert.equal((await session.call('review')).status, 403);
+    assert.equal((await session.call('review/artworks')).status, 403);
   }
 });
 
@@ -871,6 +1037,87 @@ test('review payouts require numbers and feedback requires text', async () => {
   const results = await Promise.all([decide(), decide()]);
   assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
   assert.equal((await maker.call('me')).body.user.tokens, 4);
+});
+
+test('an old review cannot approve a resubmitted design', async () => {
+  const maker = await signIn('owner'),
+    rev = await signIn('art');
+  const { body } = await maker.call('artworks', 'POST', ART);
+  const path = 'artworks/' + body.id;
+  await maker.call(path + '/image', 'PUT', ART_IMAGE);
+  const submit = () => maker.call(path + '/submit', 'POST', { rules_confirmed: true });
+  const first = await submit();
+  const note = 'Please check the outline.';
+  const decision = { decision: 'changes', note, submitted_at: first.body.submitted_at };
+  assert.equal((await rev.call('review/' + path, 'POST', decision)).status, 200);
+  const second = await submit();
+  assert.equal(second.status, 200);
+  assert.equal(
+    (await rev.call('review/' + path, 'POST', { ...decision, decision: 'approved' })).status,
+    409
+  );
+  assert.equal((await maker.call(path)).body.status, 'submitted');
+});
+
+test('queue pages keep their place when another reviewer clears the first item', async () => {
+  await signIn('sam');
+  const admin = await signIn('admin');
+  const { id } = db.get("SELECT id FROM users WHERE sub='sam'");
+  for (let i = 1; i <= 23; i++) {
+    db.run(
+      "INSERT INTO projects(user_id,name,status,shipped_at,created_at) VALUES (?,?,'shipped',100,100)",
+      id,
+      'Game ' + i
+    );
+    for (const status of ['submitted', 'approved'])
+      db.run(
+        'INSERT INTO artworks(user_id,title,status,submitted_at,created_at,updated_at) VALUES (?,?,?,100,100,100)',
+        id,
+        'Design ' + i,
+        status
+      );
+  }
+  for (const [path, key] of [
+    ['review', 'projects'],
+    ['review/artworks', 'artworks'],
+    ['admin/artworks', 'artworks'],
+  ]) {
+    assert.equal((await admin.call(path + '?cursor=oops')).status, 400);
+    const first = (await admin.call(path)).body;
+    assert.equal(first.total, 23);
+    assert.equal(first[key].length, 20);
+    const item = first[key][0];
+    if (path === 'review') db.run("UPDATE projects SET status='changes' WHERE id=?", item.id);
+    else db.run("UPDATE artworks SET status='changes' WHERE id=?", item.id);
+    const next = (await admin.call(path + '?cursor=' + first.next_cursor)).body;
+    assert.equal(next.total, 22);
+    assert.equal(next.next_cursor, null);
+    assert.equal(next[key].length, 3);
+    assert.equal(new Set([...first[key], ...next[key]].map((row) => row.id)).size, 23);
+  }
+});
+
+test('staff endpoints reject unauthenticated, cross-origin and wrong-role decisions', async () => {
+  const admin = await signIn('admin'),
+    project = await signIn('rev'),
+    art = await signIn('art');
+  for (const [path, other] of [
+    ['review/1', art],
+    ['review/artworks/1', project],
+    ['admin/artworks/1/catalog', art],
+  ]) {
+    assert.equal(
+      (await go('/api/' + path, { method: 'POST', headers: { origin: base } })).status,
+      401
+    );
+    assert.equal((await other.call(path, 'POST', { admin: true })).status, 403);
+    assert.equal(
+      (await admin.call(path, 'POST', {}, { origin: 'https://example.test' })).status,
+      403
+    );
+  }
+  db.run('UPDATE sessions SET expires_at=0');
+  assert.equal((await admin.call('review')).status, 401);
 });
 
 test('project edits during the shipping checks must be validated again', async () => {

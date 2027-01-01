@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Review - Hack Club Stickers</title>
-    <meta name="description" content="Review shipped projects." />
+    <meta name="description" content="Review shipped projects and sticker designs." />
     <script src="/theme.js"></script>
     <link rel="icon" href="/logo.webp" />
     <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
@@ -29,10 +29,23 @@
 
     <main class="page">
       <h1>Review</h1>
-      <p class="lead" id="count" role="status">Loading the queue...</p>
-      <div class="queue" id="queue" style="margin-top: 2rem"></div>
-      <button class="btn plain" id="more-projects" type="button" hidden>Load more</button>
-      <img class="ink" id="rest" src="/doodles/sleep.png" alt="" width="260" hidden />
+      <nav class="review-switch" aria-label="Review queues" hidden>
+        <a href="#projects">Projects</a>
+        <a href="#art">Art</a>
+      </nav>
+      <p id="access" role="status" hidden></p>
+      <section id="panel-projects" hidden>
+        <p class="lead" id="count" role="status">Loading the queue...</p>
+        <div class="queue" id="queue" style="margin-top: 2rem"></div>
+        <button class="btn plain" id="more-projects" type="button" hidden>Load more</button>
+        <img class="ink" id="rest" src="/doodles/sleep.png" alt="" width="260" hidden />
+      </section>
+      <section id="panel-art" hidden>
+        <p class="lead" id="art-count" role="status">Loading the queue…</p>
+        <p class="problem" id="art-problem" role="alert" hidden></p>
+        <div class="artist-list" id="art-queue"></div>
+        <button class="btn plain" id="more" type="button" hidden>Load more</button>
+      </section>
     </main>
   </body>
 </html>
