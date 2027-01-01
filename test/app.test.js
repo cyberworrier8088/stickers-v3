@@ -984,10 +984,112 @@ test('a maker can discard a draft and its private image', async () => {
   assert.equal(existsSync(join(dir, 'artist-art', image)), false);
 });
 
+test('only admins can moderate submitted projects, never their own', async () => {
+  const maker = await signIn('sam'),
+    admin = await signIn('admin');
+  const path = 'admin/projects';
+  assert.equal((await go('/api/' + path)).status, 401);
+  assert.equal((await go('/artist-admin.html')).headers.get('location'), '/admin.html#catalog');
+  const draft = (await maker.call('projects', 'POST', { name: 'Private draft' })).body;
+  const { id } = await shipped(maker);
+  const [item] = (await admin.call(path)).body.projects;
+  assert.equal(item.id, id);
+  assert.equal(item.maker, 'sam');
+  assert.equal(item.user_id, undefined);
+  assert.equal(item.email, undefined);
+  assert.equal((await admin.call(path + '?q=draft')).body.projects.length, 0);
+  assert.equal(
+    (await admin.call(path + '?q=' + encodeURIComponent("' OR 1=1 --"))).body.projects.length,
+    0
+  );
+  assert.equal((await admin.call(path + '?status=draft')).status, 400);
+  assert.equal((await admin.call(path + '?before=oops')).status, 400);
+  const ban = { ...item, action: 'ban', reason: 'Please submit original work.' };
+  for (const person of [maker, await signIn('rev'), await signIn('art')]) {
+    assert.equal((await person.call(path)).status, 403);
+    assert.equal((await person.call(path + '/' + id, 'POST', ban)).status, 403);
+  }
+  assert.equal(
+    (await admin.call(path + '/' + id, 'POST', ban, { origin: 'https://evil.test' })).status,
+    403
+  );
+  assert.equal((await admin.call(path + '/' + draft.id, 'POST', ban)).status, 404);
+  assert.equal((await admin.call(path + '/' + id, 'POST', { ...ban, reason: ' ' })).status, 422);
+  assert.equal(
+    (await admin.call(path + '/' + id, 'POST', { ...ban, action: 'delete' })).status,
+    422
+  );
+  world.hackatime.UADMIN = [['game', 3600]];
+  const own = await shipped(admin);
+  assert.equal(own.res.status, 200);
+  assert.equal((await admin.call(path + '/' + own.id, 'POST', ban)).status, 403);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM project_actions').n, 0);
+});
+
+test('a ban locks the project, preserves tokens and can be reversed without a duplicate decision', async () => {
+  const maker = await signIn('sam'),
+    admin = await signIn('admin'),
+    rev = await signIn('rev');
+  const { id } = await shipped(maker);
+  const path = 'admin/projects/' + id;
+  const project = 'projects/' + id;
+  const current = async () => (await admin.call('admin/projects?q=' + id)).body.projects[0];
+  const ban = { ...(await current()), action: 'ban', reason: 'Please remove the copied artwork.' };
+  const { screenshot } = (await maker.call(project)).body;
+  const decision = {
+    queued_at: ban.shipped_at,
+    decision: 'approved',
+    hours: 2,
+    tokens: 4,
+    note: 'Thanks for making this!',
+  };
+  assert.equal((await admin.call(path, 'POST', ban)).status, 200);
+  assert.equal((await admin.call(path, 'POST', ban)).status, 409);
+  assert.equal((await maker.call(project)).body.ban_reason, ban.reason);
+  assert.equal((await go('/uploads/' + screenshot)).status, 404);
+  assert.equal((await rev.call('review')).body.projects.length, 0);
+  assert.equal((await rev.call('review/' + id + '/trust')).status, 404);
+  assert.equal((await rev.call('review/' + id, 'POST', decision)).status, 409);
+  assert.equal((await maker.call(project, 'PUT', FULL)).status, 409);
+  assert.equal((await maker.call(project + '/screenshot', 'PUT', PNG)).status, 409);
+  assert.equal((await maker.call(project + '/ship', 'POST')).status, 409);
+  const restore = {
+    ...(await current()),
+    action: 'restore',
+    reason: 'Checked the original files.',
+  };
+  assert.equal((await admin.call(path, 'POST', restore)).status, 200);
+  assert.equal((await admin.call(path, 'POST', ban)).status, 409);
+  assert.equal((await go('/uploads/' + screenshot)).status, 200);
+  assert.equal((await rev.call('review/' + id, 'POST', decision)).status, 409);
+  decision.queued_at = (await rev.call('review')).body.projects[0].queued_at;
+  assert.equal((await rev.call('review/' + id, 'POST', decision)).status, 200);
+  assert.equal(
+    (await admin.call(path, 'POST', { ...(await current()), action: 'ban', reason: ban.reason }))
+      .status,
+    200
+  );
+  assert.equal((await admin.call(path, 'POST', restore)).status, 409);
+  assert.equal((await maker.call('me')).body.user.tokens, 4);
+  assert.equal(
+    (await admin.call(path, 'POST', { ...restore, ...(await current()), reason: restore.reason }))
+      .status,
+    200
+  );
+  const result = (await maker.call(project)).body;
+  assert.equal(result.status, 'approved');
+  assert.equal(result.reviews.length, 1);
+  assert.equal(result.ban_reason, undefined);
+  assert.equal(db.get('SELECT COUNT(*) AS n FROM project_actions').n, 4);
+  assert.equal((await maker.call(project, 'DELETE')).status, 200);
+  assert.equal((await admin.call(path, 'POST', ban)).status, 404);
+});
+
 test('a new sign-in without a Slack ID drops previous staff access', async () => {
   const old = await signIn('admin');
   const current = await signIn('admin', { slack_id: null });
   for (const session of [old, current]) {
+    assert.equal((await session.call('admin/projects')).status, 403);
     assert.equal((await session.call('review')).status, 403);
     assert.equal((await session.call('review/artworks')).status, 403);
   }
@@ -1105,6 +1207,7 @@ test('staff endpoints reject unauthenticated, cross-origin and wrong-role decisi
     ['review/1', art],
     ['review/artworks/1', project],
     ['admin/artworks/1/catalog', art],
+    ['admin/projects/1', project],
   ]) {
     assert.equal(
       (await go('/api/' + path, { method: 'POST', headers: { origin: base } })).status,
@@ -1117,6 +1220,7 @@ test('staff endpoints reject unauthenticated, cross-origin and wrong-role decisi
     );
   }
   db.run('UPDATE sessions SET expires_at=0');
+  assert.equal((await admin.call('admin/projects')).status, 401);
   assert.equal((await admin.call('review')).status, 401);
 });
 

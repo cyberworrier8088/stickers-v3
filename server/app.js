@@ -316,6 +316,12 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     ...p,
     hackatime: JSON.parse(h),
     reviews: reviewsOf(p.id),
+    ...(p.status === 'banned' && {
+      ban_reason: db.get(
+        'SELECT reason FROM project_actions WHERE project_id = ? ORDER BY id DESC LIMIT 1',
+        p.id
+      )?.reason,
+    }),
   });
   const balance = (user) =>
     db.get(
@@ -334,6 +340,11 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   }
   function editable(user, id) {
     const p = ownProject(user, id);
+    if (p.status === 'banned')
+      throw new Oops(
+        409,
+        'An admin banned this project. Ask in #stickers-help if you think this was a mistake.'
+      );
     if (p.status === 'shipped')
       throw new Oops(
         409,
@@ -347,10 +358,13 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return p;
   }
 
-  /** People can delete any of their projects. Reviewed ones are only hidden, so tokens and reviews are not lost. */
+  // Keep the history for reviewed or moderated projects.
   async function remove(user, id) {
     const p = ownProject(user, id);
-    if (db.get('SELECT 1 FROM reviews WHERE project_id = ?', id)) {
+    if (
+      db.get('SELECT 1 FROM reviews WHERE project_id = ?', id) ||
+      db.get('SELECT 1 FROM project_actions WHERE project_id = ?', id)
+    ) {
       db.run('UPDATE projects SET deleted_at = ? WHERE id = ?', Date.now(), id);
       return;
     }
@@ -472,6 +486,79 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return show(ownProject(user, id));
   }
 
+  // ---------- admin ----------
+  function adminProjects(admin, params) {
+    const q = (params.get('q') || '').trim();
+    const before = params.get('before') || '';
+    const status = params.get('status') || '';
+    if (
+      q.length > 80 ||
+      (before && !/^\d{1,15}$/.test(before)) ||
+      !['', 'shipped', 'approved', 'changes', 'rejected', 'banned'].includes(status)
+    )
+      throw new Oops(400, 'Check the project filters.');
+    const rows = db.all(
+      `SELECT p.id, p.name, p.status, p.shipped_at, CASE WHEN p.status = 'shipped' THEN p.code_url END AS code_url, u.name AS maker,
+         p.user_id = ? AS own, a.id AS last_action, a.reason, a.created_at AS acted_at, staff.name AS acted_by
+       FROM projects p JOIN users u ON u.id = p.user_id
+       LEFT JOIN project_actions a ON a.id = (
+         SELECT id FROM project_actions WHERE project_id = p.id ORDER BY id DESC LIMIT 1
+       )
+       LEFT JOIN users staff ON staff.id = a.admin_id
+       WHERE p.deleted_at IS NULL AND p.shipped_at IS NOT NULL AND p.status <> 'draft'
+         AND p.id < ? AND (? = '' OR p.status = ?)
+         AND (instr(lower(p.name), lower(?)) OR instr(lower(u.name), lower(?)) OR CAST(p.id AS TEXT) = ?)
+       ORDER BY p.id DESC LIMIT 26`,
+      admin.id,
+      before ? Number(before) : Number.MAX_SAFE_INTEGER,
+      status,
+      status,
+      q,
+      q,
+      q
+    );
+    return { projects: rows.slice(0, 25), next: rows.length > 25 ? rows[24].id : null };
+  }
+
+  function moderate(admin, id, input) {
+    const { action } = input;
+    const reason = typeof input.reason === 'string' ? input.reason.trim() : '';
+    if (!['ban', 'restore'].includes(action) || reason.length < 10 || reason.length > 500)
+      throw new Oops(422, 'Choose an action and give a reason in 10 to 500 characters.');
+    db.tx(() => {
+      const p = db.get(
+        "SELECT user_id, status, shipped_at FROM projects WHERE id = ? AND deleted_at IS NULL AND shipped_at IS NOT NULL AND status <> 'draft'",
+        id
+      );
+      if (!p) throw new Oops(404, 'No submitted project found.');
+      if (p.user_id === admin.id)
+        throw new Oops(403, 'Another admin must handle your own project.');
+      const last = db.get(
+        'SELECT id, previous_status FROM project_actions WHERE project_id = ? ORDER BY id DESC LIMIT 1',
+        id
+      );
+      if (
+        input.status !== p.status ||
+        input.shipped_at !== p.shipped_at ||
+        input.last_action !== (last?.id ?? null) ||
+        (action === 'restore') !== (p.status === 'banned')
+      )
+        throw new Oops(409, 'This project changed. Refresh the list and try again.');
+      const status = action === 'ban' ? 'banned' : last.previous_status;
+      db.run('UPDATE projects SET status = ? WHERE id = ?', status, id);
+      db.run(
+        'INSERT INTO project_actions (project_id, admin_id, action, previous_status, reason, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        id,
+        admin.id,
+        action,
+        p.status,
+        reason,
+        Date.now()
+      );
+    });
+    return { ok: true };
+  }
+
   // ---------- reviewing ----------
   // Another reviewer can clear earlier cards while this page is open.
   const pageSize = 20;
@@ -491,20 +578,17 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
 
   function queue(params, reviewer) {
     const rows = db.all(
-      `SELECT p.*, p.shipped_at AS queued_at, u.name AS maker, u.slack_id AS maker_slack, u.eligible,
+      `SELECT p.*, w.queued_at, u.name AS maker, u.slack_id AS maker_slack, u.eligible,
         (SELECT COALESCE(SUM(hours), 0) FROM reviews WHERE project_id = p.id AND decision = 'approved') AS paid_hours
-       FROM projects p JOIN users u ON u.id = p.user_id
-       WHERE p.status = 'shipped' AND p.deleted_at IS NULL
-         AND (p.shipped_at, p.id) > (?, ?) ORDER BY p.shipped_at, p.id LIMIT ?`,
+       FROM waiting_projects w JOIN projects p ON p.id = w.id JOIN users u ON u.id = p.user_id
+       WHERE (w.queued_at, w.id) > (?, ?) ORDER BY w.queued_at, w.id LIMIT ?`,
       ...after(params),
       pageSize + 1
     );
     const next_cursor = nextCursor(rows);
     return {
       projects: rows.map((row) => ({ ...show(row), own: row.user_id === reviewer.id })),
-      total: db.get(
-        "SELECT COUNT(*) AS n FROM projects WHERE status = 'shipped' AND deleted_at IS NULL"
-      ).n,
+      total: db.get('SELECT COUNT(*) AS n FROM waiting_projects').n,
       next_cursor,
       tokens_per_hour: config.tokensPerHour,
     };
@@ -512,7 +596,9 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
 
   async function review(reviewer, id, input) {
     const p = db.get(
-      'SELECT projects.*, users.slack_id AS maker_slack FROM projects JOIN users ON users.id = user_id WHERE projects.id = ? AND deleted_at IS NULL',
+      `SELECT projects.*, users.slack_id AS maker_slack, waiting_projects.queued_at
+       FROM projects JOIN users ON users.id = user_id LEFT JOIN waiting_projects ON waiting_projects.id = projects.id
+       WHERE projects.id = ? AND deleted_at IS NULL`,
       id
     );
     if (!p) throw new Oops(404, "We can't find that project. Its maker may have deleted it.");
@@ -538,7 +624,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     db.tx(() => {
       if (
         !db.run(
-          "UPDATE projects SET status = ? WHERE id = ? AND status = 'shipped' AND deleted_at IS NULL AND shipped_at = ?",
+          'UPDATE projects SET status = ? WHERE id = (SELECT id FROM waiting_projects WHERE id = ? AND queued_at = ?)',
           decision,
           id,
           Number.isSafeInteger(input.queued_at) ? input.queued_at : null
@@ -988,7 +1074,9 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       (m = pathname.match(/^\/uploads\/([a-f0-9]{32}\.(?:png|jpg|webp))$/)) &&
       ['GET', 'HEAD'].includes(req.method)
     ) {
-      return sendFile(req, res, join(uploads, m[1]), 'public, max-age=31536000, immutable');
+      if (db.get("SELECT 1 FROM projects WHERE screenshot = ? AND status = 'banned'", m[1]))
+        throw new Oops(404, 'Not found.');
+      return sendFile(req, res, join(uploads, m[1]), 'no-cache');
     }
 
     if ((m = pathname.match(/^\/art\/(att\w{1,40})$/)) && ['GET', 'HEAD'].includes(req.method)) {
@@ -1200,6 +1288,13 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         const reviewer = await needArtistReviewer(req);
         limitAction(reviewer.id, 'review', 100);
         return json(res, await reviewArtwork(reviewer, Number(m[1]), await readJson(req)));
+      }
+      if (is('GET', '/api/admin/projects'))
+        return json(res, adminProjects(await needAdmin(req), url.searchParams));
+      if ((m = pathname.match(/^\/api\/admin\/projects\/(\d{1,15})$/)) && req.method === 'POST') {
+        const admin = await needAdmin(req);
+        limitAction(admin.id, 'moderate', 60);
+        return json(res, moderate(admin, Number(m[1]), await readJson(req)));
       }
       if (is('GET', '/api/admin/artworks')) {
         const admin = await needAdmin(req);

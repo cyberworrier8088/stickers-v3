@@ -22,6 +22,12 @@ async function load() {
     $('#title').textContent = p.name;
     status = p.status;
     $('#delete').hidden = false;
+    if (p.status === 'banned')
+      return lock(
+        'An admin banned this project. ' +
+          p.ban_reason +
+          ' Ask in #stickers-help if you think this was a mistake.'
+      );
     if (p.status === 'shipped')
       return lock(
         "This project is waiting for review, so it's locked until a reviewer has looked at it."

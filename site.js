@@ -74,6 +74,7 @@ export const STATUS = {
   changes: 'Needs changes',
   approved: 'Approved',
   rejected: 'Rejected',
+  banned: 'Banned',
 };
 
 /** The signed-in person, or null */

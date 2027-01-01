@@ -66,6 +66,8 @@ People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They 
 
 Reviewers switch between their queues on `/review.html`. Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it. Admins finish catalog entries at `/admin.html`.
 
+Admins can search submitted projects by name, maker or ID. Banning locks a project and removes it from review. The maker sees the reason on their dashboard. Restoring returns it to the previous status. Both actions are logged and leave earned tokens alone. Admins cannot moderate their own projects.
+
 ### Artist portal
 
 Drawing art is optional. Signed-in members can save sticker design drafts at `/artist.html`. Credit starts with the name on their Hack Club account and can be changed. A submission needs a Lapse recording, an AI-use disclosure, and confirmation that it follows the art rules; a project link and shared Hackatime link are optional. Fully AI-generated designs are not accepted. Art reviewers are listed separately in `ARTIST_REVIEWER_SLACK_IDS`, so project reviewers do not automatically see pending art. Admins in `ADMIN_SLACK_IDS` can review art and use the catalog handoff page.

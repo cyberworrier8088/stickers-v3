@@ -79,7 +79,7 @@ async function erase(p) {
 function row(p) {
   const last = p.reviews[0];
   const open = `/project.html?id=${p.id}`;
-  const locked = ['shipped', 'rejected'].includes(p.status);
+  const locked = ['shipped', 'rejected', 'banned'].includes(p.status);
   return el(
     'li',
     {},
@@ -98,6 +98,8 @@ function row(p) {
         )
       )
     ),
+    p.status === 'banned' &&
+      el('p.note', {}, p.ban_reason, ' Ask in #stickers-help if you think this was a mistake.'),
     p.status === 'draft' && el('p.quiet', { style: 'margin-top:0.3rem' }, 'Not shipped yet.'),
     p.status === 'shipped' &&
       el(

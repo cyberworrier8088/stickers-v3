@@ -865,6 +865,7 @@
 .status.published {
   background: #cdf0d9;
 }
+.status.banned,
 .status.rejected {
   background: #ffd9df;
 }
@@ -1086,6 +1087,25 @@ legend {
 }
 
 /* ---------- reviewing ---------- */
+#moderation {
+  margin-bottom: 2.5rem;
+}
+#filters {
+  align-items: end;
+}
+#filters .field {
+  flex: 1 1 13rem;
+  min-width: 0;
+  margin: 0;
+}
+#submissions .row {
+  margin-top: 0.6rem;
+  justify-content: space-between;
+}
+#submissions p,
+#action-title {
+  overflow-wrap: anywhere;
+}
 .review-switch {
   display: flex;
   gap: 0.4rem;

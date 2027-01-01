@@ -34,14 +34,31 @@ export function openDb(path) {
       ai_use TEXT NOT NULL DEFAULT '',      -- '', none, some or most
       ai_details TEXT NOT NULL DEFAULT '',
       screenshot TEXT NOT NULL DEFAULT '',
-      status TEXT NOT NULL DEFAULT 'draft', -- draft, shipped, changes, approved or rejected
+      status TEXT NOT NULL DEFAULT 'draft', -- draft, shipped, changes, approved, rejected or banned
       shipped_seconds INTEGER,              -- Hackatime total when it was last shipped
       shipped_at INTEGER,
       created_at INTEGER NOT NULL,
-      deleted_at INTEGER                    -- only for reviewed projects: hidden, but tokens and reviews are kept
+      deleted_at INTEGER                    -- hidden, but reviews, tokens and moderation history are kept
     );
     CREATE INDEX IF NOT EXISTS projects_by_user ON projects (user_id);
+    CREATE INDEX IF NOT EXISTS banned_screenshots ON projects (screenshot) WHERE status = 'banned';
     CREATE INDEX IF NOT EXISTS projects_by_status ON projects (status, shipped_at);
+    CREATE TABLE IF NOT EXISTS project_actions (
+      id INTEGER PRIMARY KEY,
+      project_id INTEGER NOT NULL REFERENCES projects(id),
+      admin_id INTEGER NOT NULL REFERENCES users(id),
+      action TEXT NOT NULL CHECK (action IN ('ban', 'restore')),
+      previous_status TEXT NOT NULL,
+      reason TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS actions_by_project ON project_actions (project_id, id DESC);
+    CREATE VIEW IF NOT EXISTS waiting_projects AS
+      SELECT p.id, MAX(p.shipped_at, COALESCE((
+        SELECT a.created_at FROM project_actions a WHERE a.project_id = p.id
+        ORDER BY a.id DESC LIMIT 1
+      ), 0)) AS queued_at
+      FROM projects p WHERE p.status = 'shipped' AND p.deleted_at IS NULL;
     CREATE TABLE IF NOT EXISTS reviews (
       id INTEGER PRIMARY KEY,
       project_id INTEGER NOT NULL REFERENCES projects(id),
