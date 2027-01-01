@@ -1,5 +1,6 @@
 import { api, day, el, me, STATUS } from './site.js';
 import { load as loadArt } from './artist-review.js';
+import { showActivity } from './activity.js';
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -106,6 +107,7 @@ dialog.querySelector('form').onsubmit = async (event) => {
       body: { action, status, shipped_at, last_action, reason: $('#reason').value },
     });
     dialog.close();
+    showActivity('projects');
     await listProjects();
     $('#notice').textContent = 'Project #' + id + (action === 'ban' ? ' banned.' : ' restored.');
     $('#find').focus();
@@ -131,6 +133,9 @@ if (!user?.admin)
 else {
   $('#access').hidden = true;
   $('#staff').hidden = false;
+  showActivity('projects');
+  showActivity('art');
   await Promise.all([listProjects(), loadArt()]);
-  if (['#catalog', '#moderation'].includes(location.hash)) $(location.hash).scrollIntoView();
+  if (['#catalog', '#moderation', '#overview'].includes(location.hash))
+    $(location.hash).scrollIntoView();
 }

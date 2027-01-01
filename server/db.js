@@ -103,6 +103,14 @@ export function openDb(path) {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS artwork_reviews_by_artwork ON artwork_reviews (artwork_id, id DESC);
+    CREATE TABLE IF NOT EXISTS review_days (
+      queue TEXT NOT NULL,
+      day INTEGER NOT NULL,
+      reviewer_id INTEGER NOT NULL REFERENCES users(id),
+      oldest INTEGER NOT NULL,
+      decisions INTEGER NOT NULL,
+      PRIMARY KEY (queue, day, reviewer_id)
+    );
     CREATE TABLE IF NOT EXISTS checklist (
       user_id INTEGER NOT NULL REFERENCES users(id),
       item TEXT NOT NULL,
@@ -128,6 +136,19 @@ export function openDb(path) {
       .some((c) => c.name === 'project_url')
   )
     db.exec("ALTER TABLE artworks ADD COLUMN project_url TEXT NOT NULL DEFAULT ''");
+  // Older reviews only tell us the decision day, not when each revision arrived.
+  if (!db.prepare("SELECT 1 FROM meta WHERE key = 'review_days'").get())
+    db.exec(`
+      BEGIN IMMEDIATE;
+      INSERT OR IGNORE INTO review_days
+        SELECT 'projects', created_at / 86400000, reviewer_id, created_at / 86400000, COUNT(*)
+        FROM reviews GROUP BY 2, 3;
+      INSERT OR IGNORE INTO review_days
+        SELECT 'art', created_at / 86400000, reviewer_id, created_at / 86400000, COUNT(*)
+        FROM artwork_reviews GROUP BY 2, 3;
+      INSERT OR IGNORE INTO meta VALUES ('review_days', '1');
+      COMMIT;
+    `);
   // small helpers, with prepared statements reused
   const cache = new Map();
   const q = (sql) => cache.get(sql) ?? cache.set(sql, db.prepare(sql)).get(sql);

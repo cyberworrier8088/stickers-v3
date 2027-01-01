@@ -64,7 +64,7 @@ The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to
 
 People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project.
 
-Reviewers switch between their queues on `/review.html`. Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it. Admins finish catalog entries at `/admin.html`.
+Reviewers switch between their queues on `/review.html`. Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it. Each queue has its own staff-only leaderboard. Each decision counts once. Streaks count UTC days with a review and skip days with no work. For older submissions only decision dates are known. The admin link in the header opens both queues, leaderboards and the catalog handoff at `/admin.html`.
 
 Admins can search submitted projects by name, maker or ID. Banning locks a project and removes it from review. The maker sees the reason on their dashboard. Restoring returns it to the previous status. Both actions are logged and leave earned tokens alone. Admins cannot moderate their own projects.
 

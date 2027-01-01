@@ -1,5 +1,6 @@
 // The reviewers' queue, oldest first.
 import { api, day, el, hours, me } from './site.js';
+import { showActivity } from './activity.js';
 import { load as loadArt } from './artist-review.js';
 
 const $ = (q) => document.querySelector(q);
@@ -145,6 +146,7 @@ function card(p) {
       sheet.remove();
       left = Math.max(0, left - 1);
       say(left);
+      showActivity('projects');
     } catch (err) {
       for (const [k, text] of Object.entries(err.fields ?? {}))
         form.querySelector(`[data-field=${k}]`)?.append(el('p.error', {}, text));
@@ -255,6 +257,7 @@ function selectQueue() {
       : 'Sign in as a reviewer to see this queue.';
     return;
   }
+  showActivity(key);
   if (loaded.has(key)) return;
   loaded.add(key);
   if (art) loadArt();

@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, normalize, sep } from 'node:path';
 import sharp from 'sharp';
+import { activity, recordReview } from './activity.js';
 import { createSlack, escapeSlack } from './slack.js';
 import { createHackatime } from './hackatime.js';
 import { createChecklist } from './checklist.js';
@@ -632,6 +633,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       )
         throw new Oops(409, 'This project changed. Refresh the queue before reviewing it.');
       const now = Date.now();
+      recordReview(db, 'projects', reviewer.id, p.queued_at, now);
       db.run(
         'INSERT INTO reviews (project_id, reviewer_id, decision, hours, tokens, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         id,
@@ -870,6 +872,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       )
         throw new Oops(409, 'This design changed. Refresh the queue before reviewing it.');
       const now = Date.now();
+      recordReview(db, 'art', reviewer.id, artwork.submitted_at, now);
       db.run(
         'INSERT INTO artwork_reviews (artwork_id, reviewer_id, decision, note, created_at) VALUES (?, ?, ?, ?, ?)',
         id,
@@ -1358,6 +1361,10 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
           return json(res, await ship(await withSlack(user), id));
       }
 
+      if (is('GET', '/api/review/activity/projects'))
+        return json(res, activity(db, 'projects', await needReviewer(req)));
+      if (is('GET', '/api/review/activity/art'))
+        return json(res, activity(db, 'art', await needArtistReviewer(req)));
       if (is('GET', '/api/review')) {
         return json(res, queue(url.searchParams, await needReviewer(req)));
       }

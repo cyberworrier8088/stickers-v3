@@ -4,7 +4,10 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Admin - Hack Club Stickers</title>
-    <meta name="description" content="Manage projects and finish catalog entries." />
+    <meta
+      name="description"
+      content="Manage projects, check review queues and finish catalog entries."
+    />
     <script src="/theme.js"></script>
     <link rel="icon" href="/logo.webp" />
     <link rel="preload" href="/fonts/wm.woff2" as="font" type="font/woff2" crossorigin />
@@ -33,9 +36,14 @@
       <p id="access" class="lead" role="status">Checking access…</p>
       <div id="staff" hidden>
         <nav class="row" aria-label="Admin sections">
+          <a href="#overview">Queues &amp; leaderboards</a>
           <a href="#moderation">Projects</a>
           <a href="#catalog">Catalog</a>
         </nav>
+        <div id="overview">
+          <div class="activity" data-activity="projects"></div>
+          <div class="activity" data-activity="art"></div>
+        </div>
         <section id="moderation" class="sheet">
           <h2>Projects</h2>
           <form class="row" id="filters">

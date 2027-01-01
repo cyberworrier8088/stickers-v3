@@ -1,4 +1,5 @@
 import { api, day, el } from './site.js';
+import { showActivity } from './activity.js';
 
 const $ = (selector) => document.querySelector(selector);
 let waiting = 0;
@@ -105,6 +106,7 @@ function decision(artwork) {
       form.closest('article').remove();
       waiting = Math.max(0, waiting - 1);
       say();
+      if (!catalog) showActivity('art');
     } catch (err) {
       error.textContent = err.fields?.note || err.message;
       error.hidden = false;

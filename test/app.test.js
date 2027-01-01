@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import sharp from 'sharp';
+import { activity, recordReview } from '../server/activity.js';
 import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db.js';
@@ -856,6 +857,7 @@ test('art reviewers cannot review their own design and decisions reach the artis
     200
   );
   assert.equal((await maker.call(`artworks/${work.body.id}`)).body.status, 'approved');
+  assert.equal((await reviewer.call('review/activity/art')).body.today, 1);
   assert.ok(world.dms.some((message) => message.text.includes('accepted for the sticker catalog')));
   assert.ok(world.dms.some((message) => message.text.includes('&lt;!here&gt;')));
 });
@@ -984,6 +986,64 @@ test('a maker can discard a draft and its private image', async () => {
   assert.equal(existsSync(join(dir, 'artist-art', image)), false);
 });
 
+test('review activity is private to each team and counts a decision only once', async () => {
+  const maker = await signIn('sam'),
+    rev = await signIn('rev'),
+    art = await signIn('art'),
+    admin = await signIn('admin');
+  const path = 'review/activity/projects';
+  assert.equal((await go('/api/' + path)).status, 401);
+  assert.equal((await maker.call(path)).status, 403);
+  assert.equal((await art.call(path)).status, 403);
+  assert.equal((await rev.call('review/activity/art')).status, 403);
+  const { id, res } = await shipped(maker);
+  assert.equal((await admin.call(path)).body.waiting, 1);
+  const decide = () =>
+    rev.call('review/' + id, 'POST', {
+      queued_at: res.body.shipped_at,
+      decision: 'changes',
+      note: 'Please add a clear README.',
+    });
+  assert.equal((await decide()).status, 200);
+  assert.equal((await decide()).status, 409);
+  assert.equal((await rev.call('review/' + id + '/trust')).status, 404);
+  const board = (await rev.call(path)).body;
+  assert.equal(board.waiting, 0);
+  assert.equal(board.today, 1);
+  assert.equal(board.streak, 1);
+  assert.deepEqual(board.leaders, [{ rank: 1, name: 'rev', total: 1, you: true }]);
+  assert.deepEqual((await admin.call('review/activity/art')).body.leaders, []);
+});
+
+test('streaks skip empty UTC days, count each day once and break on a missed queue day', async () => {
+  await signIn('art');
+  await signIn('admin');
+  const user = db.get("SELECT id FROM users WHERE sub='art'");
+  const admin = db.get("SELECT id FROM users WHERE sub='admin'");
+  const day = 86400000;
+  const at = (n) => activity(db, 'art', user, n * day);
+  recordReview(db, 'art', user.id, day, day);
+  recordReview(db, 'art', user.id, day, day + 1);
+  assert.equal(at(4).streak, 1);
+  recordReview(db, 'art', user.id, 4 * day, 4 * day);
+  assert.equal(at(4).streak, 2);
+  recordReview(db, 'art', admin.id, 5 * day, 5 * day);
+  assert.equal(at(5).streak, 2);
+  assert.equal(at(6).streak, 0);
+  recordReview(db, 'art', user.id, 6 * day, 6 * day);
+  assert.equal(at(6).streak, 1);
+  db.run(
+    "INSERT INTO artworks (user_id,title,status,submitted_at,created_at,updated_at) VALUES (?, 'Test','submitted',?,?,?)",
+    admin.id,
+    7 * day,
+    7 * day,
+    7 * day
+  );
+  assert.equal(at(8).streak, 0);
+  recordReview(db, 'art', user.id, 7 * day, 8 * day);
+  assert.equal(at(8).streak, 1);
+});
+
 test('only admins can moderate submitted projects, never their own', async () => {
   const maker = await signIn('sam'),
     admin = await signIn('admin');
@@ -1048,6 +1108,7 @@ test('a ban locks the project, preserves tokens and can be reversed without a du
   assert.equal((await maker.call(project)).body.ban_reason, ban.reason);
   assert.equal((await go('/uploads/' + screenshot)).status, 404);
   assert.equal((await rev.call('review')).body.projects.length, 0);
+  assert.equal((await rev.call('review/activity/projects')).body.waiting, 0);
   assert.equal((await rev.call('review/' + id + '/trust')).status, 404);
   assert.equal((await rev.call('review/' + id, 'POST', decision)).status, 409);
   assert.equal((await maker.call(project, 'PUT', FULL)).status, 409);
@@ -1112,6 +1173,7 @@ test('a decision applies only to the project revision the reviewer saw', async (
   assert.equal(update.status, 200);
   assert.equal((await rev.call(path, 'POST', decision)).status, 409);
   assert.equal((await maker.call('me')).body.user.tokens, 4);
+  assert.equal((await rev.call('review/activity/projects')).body.today, 1);
 });
 
 test('review payouts require numbers and feedback requires text', async () => {
@@ -1158,6 +1220,7 @@ test('an old review cannot approve a resubmitted design', async () => {
     (await rev.call('review/' + path, 'POST', { ...decision, decision: 'approved' })).status,
     409
   );
+  assert.equal((await rev.call('review/activity/art')).body.today, 1);
   assert.equal((await maker.call(path)).body.status, 'submitted');
 });
 
