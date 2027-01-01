@@ -61,7 +61,9 @@ The other items, like the soldering iron, are in `rewards.json`. Set `tokens` to
 
 ### Reviewing
 
-People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project, except on localhost.
+People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They choose the hours and tokens for each project. Nobody can review their own project.
+
+Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it.
 
 ## Hosting
 

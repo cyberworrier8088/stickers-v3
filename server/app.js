@@ -11,6 +11,7 @@ const ROOT = join(import.meta.dirname, '..');
 const DAY = 24 * 3600 * 1000;
 const SESSION_DAYS = 30;
 const MAX_SHOT = 5 * 1024 * 1024;
+const UPLOAD_WINDOW = 60 * 60 * 1000;
 
 // Only these are ever served. Everything else in the repo (server code, .env, the database) stays private.
 const PUBLIC_DIRS = new Set(['baked', 'doodles', 'fonts', 'guides', 'mail', 'slides', 'stickers']);
@@ -87,6 +88,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   const stickers = createStickers({ config, db, fetch, root: ROOT, webUrl, pictureType, log });
   const uploads = join(config.dataDir, 'uploads');
   const secure = config.baseUrl.startsWith('https:') ? '; Secure' : '';
+  const attempts = new Map();
 
   // ---------- who is asking ----------
   const cookies = (req) =>
@@ -119,6 +121,21 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     const user = await needUser(req);
     if (!isReviewer(user)) throw new Oops(403, 'Only reviewers can do that.');
     return user;
+  }
+
+  function limitAction(userId, action, limit) {
+    const now = Date.now();
+    const key = `${userId}:${action}`;
+    const recent = (attempts.get(key) || []).filter((time) => now - time < UPLOAD_WINDOW);
+    if (recent.length >= limit) throw new Oops(429, 'Too many requests. Try again in an hour.');
+    recent.push(now);
+    attempts.set(key, recent);
+    if (attempts.size > 1000) {
+      for (const [id, times] of attempts) {
+        if (!times.some((time) => now - time < UPLOAD_WINDOW) || attempts.size > 1500)
+          attempts.delete(id);
+      }
+    }
   }
 
   // ---------- Hack Club Auth ----------
@@ -221,7 +238,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     const beenBefore = Boolean(db.get('SELECT 1 FROM users WHERE sub = ?', info.sub));
     const user = db.get(
       `INSERT INTO users (sub, name, email, slack_id, verification, eligible, access_token, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email, slack_id = COALESCE(excluded.slack_id, slack_id),
+       ON CONFLICT (sub) DO UPDATE SET name = excluded.name, email = excluded.email, slack_id = excluded.slack_id,
          verification = excluded.verification, eligible = excluded.eligible, access_token = excluded.access_token
        RETURNING *`,
       info.sub,
@@ -251,8 +268,15 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     if (user.slack_id || !user.access_token) return user;
     try {
       const { slack_id: id } = await userInfo(user.access_token);
-      if (id) {
-        db.run('UPDATE users SET slack_id = ?, access_token = NULL WHERE id = ?', id, user.id);
+      if (
+        id &&
+        db.run(
+          'UPDATE users SET slack_id = ?, access_token = NULL WHERE id = ? AND access_token = ?',
+          id,
+          user.id,
+          user.access_token
+        ).changes
+      ) {
         return { ...user, slack_id: id, access_token: null };
       }
     } catch {
@@ -409,14 +433,17 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     }
     if (Object.keys(fields).length)
       throw new Oops(422, 'Nearly there! A few things need fixing before you can ship.', fields);
-    // the status check stops two clicks at once from shipping twice
+    // Check the same draft again after waiting on Hackatime and GitHub.
+    const current = ownProject(user, id);
+    if (Object.keys(p).some((key) => p[key] !== current[key]))
+      throw new Oops(409, 'This project changed. Refresh before shipping.');
     const { changes } = db.run(
       "UPDATE projects SET status = 'shipped', shipped_at = ?, shipped_seconds = ? WHERE id = ? AND deleted_at IS NULL AND status IN ('draft', 'changes', 'approved')",
-      Date.now(),
+      Math.max(Date.now(), (p.shipped_at ?? 0) + 1),
       Math.round(seconds),
       p.id
     );
-    if (!changes) throw new Oops(409, 'This project has already been shipped or deleted.');
+    if (!changes) throw new Oops(409, 'This project changed. Refresh to see its status.');
     await slack.dm(
       user.slack_id,
       `:ship: *${escapeSlack(p.name)}* is shipped! A reviewer will look at it. We look at thousands of projects, so it might take around a week. I'll message you when it's done.`
@@ -425,14 +452,41 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   }
 
   // ---------- reviewing ----------
-  function queue() {
-    return db
-      .all(
-        `SELECT projects.*, users.name AS maker, users.slack_id AS maker_slack, users.verification, users.eligible,
-      (SELECT COALESCE(SUM(hours), 0) FROM reviews WHERE project_id = projects.id AND decision = 'approved') AS paid_hours
-      FROM projects JOIN users ON users.id = user_id WHERE status = 'shipped' AND deleted_at IS NULL ORDER BY shipped_at`
-      )
-      .map(show);
+  // Another reviewer can clear earlier cards while this page is open.
+  const pageSize = 20;
+  function after(params) {
+    const cursor = params.get('cursor');
+    if (cursor === null) return [0, 0];
+    if (!/^\d{1,15}:\d{1,15}$/.test(cursor)) throw new Oops(400, 'Invalid queue page.');
+    return cursor.split(':').map(Number);
+  }
+
+  function nextCursor(rows) {
+    if (rows.length <= pageSize) return null;
+    rows.pop();
+    const last = rows.at(-1);
+    return `${last.queued_at}:${last.id}`;
+  }
+
+  function queue(params, reviewer) {
+    const rows = db.all(
+      `SELECT p.*, p.shipped_at AS queued_at, u.name AS maker, u.slack_id AS maker_slack, u.eligible,
+        (SELECT COALESCE(SUM(hours), 0) FROM reviews WHERE project_id = p.id AND decision = 'approved') AS paid_hours
+       FROM projects p JOIN users u ON u.id = p.user_id
+       WHERE p.status = 'shipped' AND p.deleted_at IS NULL
+         AND (p.shipped_at, p.id) > (?, ?) ORDER BY p.shipped_at, p.id LIMIT ?`,
+      ...after(params),
+      pageSize + 1
+    );
+    const next_cursor = nextCursor(rows);
+    return {
+      projects: rows.map((row) => ({ ...show(row), own: row.user_id === reviewer.id })),
+      total: db.get(
+        "SELECT COUNT(*) AS n FROM projects WHERE status = 'shipped' AND deleted_at IS NULL"
+      ).n,
+      next_cursor,
+      tokens_per_hour: config.tokensPerHour,
+    };
   }
 
   async function review(reviewer, id, input) {
@@ -441,33 +495,36 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       id
     );
     if (!p) throw new Oops(404, "We can't find that project. Its maker may have deleted it.");
-    if (p.user_id === reviewer.id && !config.dev)
+    if (p.user_id === reviewer.id)
       throw new Oops(403, 'Someone else has to review your own project.');
     const fields = {};
     const { decision } = input;
     if (!['approved', 'changes', 'rejected'].includes(decision))
       fields.decision = 'Choose a decision.';
-    const note = String(input.note ?? '')
-      .trim()
-      .slice(0, 2000);
+    const note = typeof input.note === 'string' ? input.note.trim().slice(0, 2000) : '';
     if (note.length < 10) fields.note = 'Leave the maker a note. They will read it.';
     const pays = decision === 'approved';
-    const hours = pays ? Number(input.hours) : 0,
-      tokens = pays ? Number(input.tokens) : 0;
-    if (pays && !(input.hours !== '' && hours >= 0 && hours <= 1000))
-      fields.hours = 'Enter the hours you are approving.';
-    if (
-      pays &&
-      !(input.tokens !== '' && Number.isInteger(tokens) && tokens >= 0 && tokens <= 100_000)
-    )
+    const amount = (value) =>
+      typeof value === 'number' || (typeof value === 'string' && /^\d*\.?\d+$/.test(value.trim()))
+        ? Number(value)
+        : NaN;
+    const hours = pays ? amount(input.hours) : 0,
+      tokens = pays ? amount(input.tokens) : 0;
+    if (pays && !(hours >= 0 && hours <= 1000)) fields.hours = 'Enter the hours you are approving.';
+    if (pays && !(Number.isInteger(tokens) && tokens >= 0 && tokens <= 100_000))
       fields.tokens = 'Enter a whole number of tokens.';
     if (Object.keys(fields).length) throw new Oops(422, 'A few things need fixing.', fields);
     db.tx(() => {
       if (
-        !db.run("UPDATE projects SET status = ? WHERE id = ? AND status = 'shipped'", decision, id)
-          .changes
+        !db.run(
+          "UPDATE projects SET status = ? WHERE id = ? AND status = 'shipped' AND deleted_at IS NULL AND shipped_at = ?",
+          decision,
+          id,
+          Number.isSafeInteger(input.queued_at) ? input.queued_at : null
+        ).changes
       )
-        throw new Oops(409, 'Someone has already reviewed this one.');
+        throw new Oops(409, 'This project changed. Refresh the queue before reviewing it.');
+      const now = Date.now();
       db.run(
         'INSERT INTO reviews (project_id, reviewer_id, decision, hours, tokens, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
         id,
@@ -476,7 +533,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         hours,
         tokens,
         note,
-        Date.now()
+        now
       );
     });
     const says = {
@@ -687,6 +744,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         checklist.tick(user, 'project');
         return json(res, show(ownProject(user, lastInsertRowid)), 201);
       }
+
       if ((m = pathname.match(/^\/api\/projects\/(\d{1,15})(\/ship|\/screenshot)?$/))) {
         const user = await needUser(req),
           id = Number(m[1]);
@@ -738,23 +796,25 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
       }
 
       if (is('GET', '/api/review')) {
-        await needReviewer(req);
-        return json(res, { projects: queue(), tokens_per_hour: config.tokensPerHour });
+        return json(res, queue(url.searchParams, await needReviewer(req)));
       }
       if ((m = pathname.match(/^\/api\/review\/(\d{1,15})(\/trust)?$/))) {
         const reviewer = await needReviewer(req),
           id = Number(m[1]);
         if (m[2] && req.method === 'GET') {
           const maker = db.get(
-            'SELECT slack_id FROM projects JOIN users ON users.id = user_id WHERE projects.id = ?',
+            "SELECT slack_id FROM projects JOIN users ON users.id = user_id WHERE projects.id = ? AND status = 'shipped' AND deleted_at IS NULL",
             id
           );
+          if (!maker) throw new Oops(404, 'That project is not waiting for review.');
           return json(res, {
-            trust: maker?.slack_id ? await hackatime.trust(maker.slack_id) : null,
+            trust: maker.slack_id ? await hackatime.trust(maker.slack_id) : null,
           });
         }
-        if (!m[2] && req.method === 'POST')
+        if (!m[2] && req.method === 'POST') {
+          limitAction(reviewer.id, 'project-review', 100);
           return json(res, await review(reviewer, id, await readJson(req)));
+        }
       }
       throw new Oops(404, 'Not found.');
     }

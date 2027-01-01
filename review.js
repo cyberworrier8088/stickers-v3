@@ -16,26 +16,45 @@ const say = (n) => {
 const link = (href) =>
   el('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow' }, href);
 
+const observer =
+  typeof IntersectionObserver === 'undefined'
+    ? null
+    : new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            observer.unobserve(entry.target);
+            checkTrust(entry.target);
+          }
+        },
+        { rootMargin: '300px' }
+      );
+
+async function checkTrust(node) {
+  try {
+    const { trust } = await api('review/' + node.dataset.project + '/trust');
+    node.textContent =
+      {
+        red: 'Banned (red)',
+        yellow: 'Suspicious (yellow)',
+        green: 'Trusted (green)',
+        blue: 'Not scored (blue)',
+      }[trust] ??
+      trust ??
+      'Unknown';
+  } catch {
+    node.textContent = 'Unknown';
+  }
+}
+
 function card(p) {
   const total = p.shipped_seconds / 3600;
   const fresh = Math.max(0, Math.round((total - p.paid_hours) * 10) / 10);
-  const trust = el('dd', {}, 'Checking...');
-  api(`review/${p.id}/trust`).then(
-    (r) => {
-      trust.textContent =
-        {
-          red: 'Banned (red)',
-          yellow: 'Suspicious (yellow)',
-          green: 'Trusted (green)',
-          blue: 'Not scored (blue)',
-        }[r.trust] ??
-        r.trust ??
-        'Unknown';
-    },
-    () => {
-      trust.textContent = 'Unknown';
-    }
-  );
+  const trust = el('dd', { 'data-project': p.id }, 'Checking...');
+  if (!p.own) {
+    if (observer) observer.observe(trust);
+    else checkTrust(trust);
+  }
   const fact = (k, v) => [
     el('dt', {}, k),
     v instanceof Node && v.tagName === 'DD' ? v : el('dd', {}, v),
@@ -112,13 +131,19 @@ function card(p) {
 
   async function send(e) {
     e.preventDefault();
+    if (button.disabled) return;
     button.disabled = true;
     problem.hidden = true;
     form.querySelectorAll('.error').forEach((x) => x.remove());
     try {
-      await api(`review/${p.id}`, { method: 'POST', body: Object.fromEntries(new FormData(form)) });
+      await api(`review/${p.id}`, {
+        method: 'POST',
+        body: { ...Object.fromEntries(new FormData(form)), queued_at: p.queued_at },
+      });
+      observer?.unobserve(trust);
       sheet.remove();
-      say(--left);
+      left = Math.max(0, left - 1);
+      say(left);
     } catch (err) {
       for (const [k, text] of Object.entries(err.fields ?? {}))
         form.querySelector(`[data-field=${k}]`)?.append(el('p.error', {}, text));
@@ -158,7 +183,7 @@ function card(p) {
         fact('Code', link(p.code_url)),
         fact('Hackatime', `${hours(p.shipped_seconds)} on ${p.hackatime.join(', ')}`),
         p.paid_hours > 0 && fact('Already paid', `${p.paid_hours} hours`),
-        fact('Trust', trust),
+        !p.own && fact('Trust', trust),
         fact(
           'Age check',
           p.eligible === null ? 'Not checked yet' : p.eligible ? 'Eligible' : 'Not eligible'
@@ -176,9 +201,33 @@ function card(p) {
         )
       )
     ),
-    form
+    p.own ? el('p.quiet', {}, 'Someone else will review your project.') : form
   );
   return sheet;
+}
+
+const more = $('#more-projects');
+let cursor = null;
+more.onclick = loadProjects;
+async function loadProjects() {
+  more.disabled = true;
+  more.textContent = 'Loading…';
+  try {
+    const r = await api(cursor ? 'review?cursor=' + encodeURIComponent(cursor) : 'review');
+    cursor = r.next_cursor;
+    more.hidden = !cursor;
+    more.textContent = 'Load more';
+    left = r.total;
+    rate = r.tokens_per_hour;
+    say(left);
+    $('#queue').append(...r.projects.map(card));
+  } catch (e) {
+    more.hidden = false;
+    more.textContent = 'Retry';
+    $('#count').textContent = e.message;
+  } finally {
+    more.disabled = false;
+  }
 }
 
 const user = await me;
@@ -186,14 +235,4 @@ if (!user?.reviewer)
   $('#count').textContent = user
     ? 'Only reviewers can see this page.'
     : 'Sign in as a reviewer to see this page.';
-else {
-  try {
-    const r = await api('review');
-    left = r.projects.length;
-    rate = r.tokens_per_hour;
-    say(left);
-    $('#queue').append(...r.projects.map(card));
-  } catch (e) {
-    $('#count').textContent = e.message;
-  }
-}
+else await loadProjects();

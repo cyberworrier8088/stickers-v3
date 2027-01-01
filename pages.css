@@ -1087,8 +1087,6 @@ legend {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   gap: 1.5rem 2.5rem;
-}
-.queue h2 {
   overflow-wrap: anywhere;
 }
 .facts {
@@ -1104,6 +1102,9 @@ legend {
   margin: 0;
   overflow-wrap: anywhere;
   white-space: pre-wrap;
+}
+#more-projects {
+  margin-top: 1.2rem;
 }
 .pair {
   display: grid;

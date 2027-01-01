@@ -236,6 +236,7 @@ test('only public files are served', async () => {
   for (const ok of [
     '/',
     '/start.html',
+    '/review.html',
     '/guides/',
     '/guides/website.html',
     '/doodles/waving.svg',
@@ -438,7 +439,13 @@ test('shipping, review, tokens, and shipping an update', async () => {
     ).sort(),
     ['hours', 'note', 'tokens']
   );
-  const yes = { decision: 'approved', hours: '2', tokens: '20', note: 'Lovely <!channel> game!' };
+  const yes = {
+    queued_at: res.body.shipped_at,
+    decision: 'approved',
+    hours: '2',
+    tokens: '20',
+    note: 'Lovely <!channel> game!',
+  };
   assert.equal((await rev.call(`review/${id}`, 'POST', yes)).status, 200);
   assert.equal((await rev.call(`review/${id}`, 'POST', yes)).status, 409, 'only reviewed once');
   assert.equal((await sam.call('me')).body.user.tokens, 20);
@@ -451,8 +458,10 @@ test('shipping, review, tokens, and shipping an update', async () => {
     200,
     'can ship more work later'
   );
-  assert.equal((await rev.call('review')).body.projects[0].paid_hours, 2);
+  const update = (await rev.call('review')).body.projects[0];
+  assert.equal(update.paid_hours, 2);
   await rev.call(`review/${id}`, 'POST', {
+    queued_at: update.queued_at,
     decision: 'rejected',
     tokens: 50,
     note: 'Not enough was added',
@@ -490,6 +499,7 @@ test('deleting a project: unreviewed ones go for good, reviewed ones keep their 
 
   const second = await shipped(sam);
   await rev.call(`review/${second.id}`, 'POST', {
+    queued_at: second.res.body.shipped_at,
     decision: 'approved',
     hours: 2,
     tokens: 20,
@@ -650,4 +660,79 @@ test('the sticker page still works when Airtable does not', async () => {
 test('the Slack tour is asked to send people back here', async () => {
   const to = new URL((await go('/tour')).headers.get('location'));
   assert.equal(to.searchParams.get('return_to'), `${base}/start.html#shipping`);
+});
+
+test('a new sign-in without a Slack ID drops previous staff access', async () => {
+  const old = await signIn('rev');
+  const current = await signIn('rev', { slack_id: null });
+  for (const session of [old, current]) {
+    assert.equal((await session.call('review')).status, 403);
+  }
+});
+
+test('a decision applies only to the project revision the reviewer saw', async () => {
+  const maker = await signIn('sam'),
+    rev = await signIn('rev');
+  const { id, res } = await shipped(maker);
+  const path = 'review/' + id;
+  const decision = {
+    queued_at: res.body.shipped_at,
+    decision: 'approved',
+    note: 'Nice work on the game!',
+    tokens: 4,
+    hours: 2,
+  };
+  assert.equal((await rev.call(path, 'POST', decision)).status, 200);
+  const update = await maker.call('projects/' + id + '/ship', 'POST');
+  assert.equal(update.status, 200);
+  assert.equal((await rev.call(path, 'POST', decision)).status, 409);
+  assert.equal((await maker.call('me')).body.user.tokens, 4);
+});
+
+test('review payouts require numbers and feedback requires text', async () => {
+  const maker = await signIn('sam'),
+    rev = await signIn('rev');
+  const { id, res } = await shipped(maker);
+  const valid = {
+    queued_at: res.body.shipped_at,
+    decision: 'approved',
+    note: 'Nice work on the game!',
+    tokens: 4,
+    hours: 2,
+  };
+  for (const bad of [
+    { hours: false },
+    { tokens: null },
+    { tokens: ' ' },
+    { hours: [2] },
+    { tokens: '0x10' },
+    { note: {} },
+  ]) {
+    assert.equal((await rev.call('review/' + id, 'POST', { ...valid, ...bad })).status, 422);
+  }
+  const decide = () => rev.call('review/' + id, 'POST', valid);
+  const results = await Promise.all([decide(), decide()]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [200, 409]);
+  assert.equal((await maker.call('me')).body.user.tokens, 4);
+});
+
+test('project edits during the shipping checks must be validated again', async () => {
+  const maker = await signIn('sam');
+  const {
+    body: { id },
+  } = await maker.call('projects', 'POST', FULL);
+  await maker.call('projects/' + id + '/screenshot', 'PUT', PNG);
+  // Simulate the maker saving another edit while Hackatime answers.
+  let edited = false;
+  world.hackatime = {
+    get USAM() {
+      edited = true;
+      db.run("UPDATE projects SET description = '' WHERE id = ?", id);
+      return [['game', 7200]];
+    },
+  };
+  const ship = await maker.call('projects/' + id + '/ship', 'POST');
+  assert.ok(edited);
+  assert.equal(ship.status, 409);
+  assert.equal((await maker.call('projects/' + id)).body.status, 'draft');
 });
