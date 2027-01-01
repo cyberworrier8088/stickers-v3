@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { join, normalize, sep } from 'node:path';
+import sharp from 'sharp';
 import { createSlack, escapeSlack } from './slack.js';
 import { createHackatime } from './hackatime.js';
 import { createChecklist } from './checklist.js';
@@ -11,7 +12,12 @@ const ROOT = join(import.meta.dirname, '..');
 const DAY = 24 * 3600 * 1000;
 const SESSION_DAYS = 30;
 const MAX_SHOT = 5 * 1024 * 1024;
+const MAX_ARTWORK = 5 * 1024 * 1024;
+const MAX_ARTIST_STORAGE = 50 * 1024 * 1024;
+const MAX_ART_STORAGE = 2 * 1024 * 1024 * 1024;
+const MAX_ART_PIXELS = 4096 * 4096;
 const UPLOAD_WINDOW = 60 * 60 * 1000;
+const MAX_UPLOADS_PER_HOUR = 10;
 
 // Only these are ever served. Everything else in the repo (server code, .env, the database) stays private.
 const PUBLIC_DIRS = new Set(['baked', 'doodles', 'fonts', 'guides', 'mail', 'slides', 'stickers']);
@@ -87,6 +93,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
   checklist = createChecklist({ config, db, slack, hackatime });
   const stickers = createStickers({ config, db, fetch, root: ROOT, webUrl, pictureType, log });
   const uploads = join(config.dataDir, 'uploads');
+  const artistArt = join(config.dataDir, 'artist-art');
   const secure = config.baseUrl.startsWith('https:') ? '; Secure' : '';
   const attempts = new Map();
 
@@ -123,7 +130,7 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return user;
   }
 
-  function limitAction(userId, action, limit) {
+  function limitAction(userId, action, limit = MAX_UPLOADS_PER_HOUR) {
     const now = Date.now();
     const key = `${userId}:${action}`;
     const recent = (attempts.get(key) || []).filter((time) => now - time < UPLOAD_WINDOW);
@@ -548,6 +555,194 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
     return { ok: true };
   }
 
+  // ---------- artist submissions ----------
+  function lapseUrl(value) {
+    try {
+      const url = new URL(value);
+      if (
+        url.protocol !== 'https:' ||
+        url.host !== 'lapse.hackclub.com' ||
+        url.username ||
+        url.password ||
+        !/^\/timelapse\/[A-Za-z0-9_-]{6,64}\/?$/.test(url.pathname)
+      )
+        return null;
+      return `${url.origin}${url.pathname.replace(/\/$/, '')}`;
+    } catch {
+      return null;
+    }
+  }
+
+  function hackatimeUrl(value) {
+    try {
+      const url = new URL(value);
+      const path = url.pathname;
+      if (
+        url.protocol !== 'https:' ||
+        url.host !== 'hackatime.hackclub.com' ||
+        url.username ||
+        url.password ||
+        !/^\/(?:@[A-Za-z0-9_-]+|users\/[A-Za-z0-9_-]+)\/project\/.+/.test(path)
+      )
+        return null;
+      return url.href;
+    } catch {
+      return null;
+    }
+  }
+
+  function projectUrl(value) {
+    try {
+      const url = new URL(value);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return null;
+      return url.href;
+    } catch {
+      return null;
+    }
+  }
+
+  function cleanArtwork(input, defaultCredit = '') {
+    const text = (key, max) =>
+      (typeof input[key] === 'string' ? input[key] : '').trim().slice(0, max);
+    const fields = {};
+    const title = text('title', 80);
+    const description = text('description', 1500);
+    const artist_credit = text('artist_credit', 80) || defaultCredit.trim().slice(0, 80);
+    const project = text('project_url', 500);
+    const lapse = text('lapse_url', 500);
+    const hackatime = text('hackatime_url', 500);
+    const project_url = project ? projectUrl(project) : '';
+    const ai_use = ['none', 'ideas', 'parts', 'full'].includes(input.ai_use) ? input.ai_use : '';
+    const ai_details = ai_use === 'none' ? '' : text('ai_details', 2000);
+    const lapse_url = lapse ? lapseUrl(lapse) : '';
+    const hackatime_url = hackatime ? hackatimeUrl(hackatime) : '';
+
+    if (!title) fields.title = 'Give your design a name.';
+    if (project && !project_url) fields.project_url = 'Use a complete http or https project link.';
+    if (lapse && !lapse_url) fields.lapse_url = 'Add a Lapse timelapse link.';
+    if (hackatime && !hackatime_url) fields.hackatime_url = 'Add a shared Hackatime project link.';
+    if (input.ai_use && !ai_use) fields.ai_use = 'Choose how you used AI.';
+    if (Object.keys(fields).length) throw new Oops(422, 'A few things need fixing.', fields);
+    return {
+      title,
+      description,
+      artist_credit,
+      project_url,
+      lapse_url,
+      hackatime_url,
+      ai_use,
+      ai_details,
+    };
+  }
+
+  const artworkReviews = (id) =>
+    db.all(
+      'SELECT decision, note, artwork_reviews.created_at, users.name AS reviewer FROM artwork_reviews JOIN users ON users.id = reviewer_id WHERE artwork_id = ? ORDER BY artwork_reviews.id DESC',
+      id
+    );
+
+  function showArtwork(row) {
+    const { user_id, image_key, image_bytes, catalog_record_id, published_by, ...artwork } = row;
+    return {
+      ...artwork,
+      has_image: Boolean(image_key),
+      image_url: image_key ? `/api/artworks/${artwork.id}/image` : null,
+      reviews: artworkReviews(artwork.id),
+    };
+  }
+
+  function ownArtwork(user, id) {
+    const artwork = db.get('SELECT * FROM artworks WHERE id = ? AND user_id = ?', id, user.id);
+    if (!artwork) throw new Oops(404, "We can't find that design.");
+    return artwork;
+  }
+
+  function editableArtwork(user, id) {
+    const artwork = ownArtwork(user, id);
+    if (!['draft', 'changes'].includes(artwork.status))
+      throw new Oops(409, 'This design is locked while it is being reviewed.');
+    return artwork;
+  }
+
+  function validateArtworkForSubmit(artwork, input) {
+    const fields = {};
+    if (!artwork.artist_credit)
+      fields.artist_credit = 'Add the name or handle you want us to credit.';
+    if (input.rules_confirmed !== true)
+      fields.rules_confirmed = 'Read the submission rules and confirm your design follows them.';
+    if (!artwork.lapse_url) fields.lapse_url = 'Add a Lapse link showing how you made it.';
+    if (!artwork.image_key) fields.image = 'Upload your design first.';
+    if (!artwork.ai_use) fields.ai_use = 'Tell us whether you used AI.';
+    if (artwork.ai_use === 'full')
+      fields.ai_use = "Sorry, we can't accept designs generated entirely by AI.";
+    if (['ideas', 'parts'].includes(artwork.ai_use) && artwork.ai_details.length < 10)
+      fields.ai_details = 'Say which tool you used and what it helped with.';
+    if (Object.keys(fields).length) throw new Oops(422, 'A few things need fixing.', fields);
+  }
+
+  async function saveArtworkImage(user, id, bytes) {
+    let metadata, normalized;
+    try {
+      metadata = await sharp(bytes, {
+        limitInputPixels: MAX_ART_PIXELS,
+        failOn: 'error',
+      }).metadata();
+      if (
+        !['png', 'jpeg', 'webp'].includes(metadata.format) ||
+        !metadata.width ||
+        !metadata.height ||
+        metadata.width > 4096 ||
+        metadata.height > 4096 ||
+        (metadata.pages ?? 1) > 1
+      )
+        throw new Oops(422, 'Use one PNG, JPEG or WebP image up to 4096 pixels wide and tall.');
+      normalized = await sharp(bytes, { limitInputPixels: MAX_ART_PIXELS, failOn: 'error' })
+        .rotate()
+        .webp({ lossless: true, effort: 4 })
+        .toBuffer();
+    } catch (error) {
+      if (error instanceof Oops) throw error;
+      throw new Oops(422, 'That image could not be opened. Try exporting it as PNG, JPEG or WebP.');
+    }
+    if (normalized.length > MAX_ARTWORK)
+      throw new Oops(413, 'The cleaned image is over 5 MB. Export a smaller image and try again.');
+
+    const key = `${randomBytes(16).toString('hex')}.webp`;
+    const path = join(artistArt, key);
+    await mkdir(artistArt, { recursive: true, mode: 0o700 });
+    await writeFile(path, normalized, { flag: 'wx', mode: 0o600 });
+    let oldKey;
+    try {
+      db.tx(() => {
+        const current = editableArtwork(user, id);
+        const account = db.get(
+          'SELECT COALESCE(SUM(image_bytes), 0) AS bytes FROM artworks WHERE user_id = ?',
+          user.id
+        ).bytes;
+        const total = db.get('SELECT COALESCE(SUM(image_bytes), 0) AS bytes FROM artworks').bytes;
+        const increase = normalized.length - current.image_bytes;
+        if (account + increase > MAX_ARTIST_STORAGE)
+          throw new Oops(409, 'Your saved designs have reached the 50 MB storage limit.');
+        if (total + increase > MAX_ART_STORAGE)
+          throw new Oops(503, 'The art upload space is full. Ask an admin for help.');
+        oldKey = current.image_key;
+        db.run(
+          "UPDATE artworks SET image_key = ?, image_bytes = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('draft', 'changes')",
+          key,
+          normalized.length,
+          Date.now(),
+          id,
+          user.id
+        );
+      });
+    } catch (error) {
+      await unlink(path).catch(() => {});
+      throw error;
+    }
+    if (oldKey) await unlink(join(artistArt, oldKey)).catch(() => {});
+    return { has_image: true };
+  }
+
   // ---------- answering ----------
   function redirect(res, to) {
     res.writeHead(302, { location: to, 'cache-control': 'no-store' }).end();
@@ -743,6 +938,123 @@ export function createApp({ config, db, fetch = globalThis.fetch, log = console 
         );
         checklist.tick(user, 'project');
         return json(res, show(ownProject(user, lastInsertRowid)), 201);
+      }
+
+      if (is('GET', '/api/artworks')) {
+        const user = await needUser(req);
+        return json(res, {
+          artworks: db
+            .all('SELECT * FROM artworks WHERE user_id = ? ORDER BY id DESC', user.id)
+            .map(showArtwork),
+        });
+      }
+      if (is('POST', '/api/artworks')) {
+        const user = await needUser(req);
+        limitAction(user.id, 'create');
+        const artwork = cleanArtwork(await readJson(req), user.name);
+        if (db.get('SELECT COUNT(*) AS n FROM artworks WHERE user_id = ?', user.id).n >= 100)
+          throw new Oops(
+            409,
+            'That is a lot of saved designs. Delete an old draft before making another.'
+          );
+        const now = Date.now();
+        const { lastInsertRowid } = db.run(
+          'INSERT INTO artworks (user_id, title, description, artist_credit, project_url, lapse_url, hackatime_url, ai_use, ai_details, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+          user.id,
+          artwork.title,
+          artwork.description,
+          artwork.artist_credit,
+          artwork.project_url,
+          artwork.lapse_url,
+          artwork.hackatime_url,
+          artwork.ai_use,
+          artwork.ai_details,
+          now,
+          now
+        );
+        return json(res, showArtwork(ownArtwork(user, lastInsertRowid)), 201);
+      }
+      if ((m = pathname.match(/^\/api\/artworks\/(\d{1,15})\/image$/)) && req.method === 'GET') {
+        const user = await needUser(req);
+        const artwork = db.get('SELECT * FROM artworks WHERE id = ?', Number(m[1]));
+        if (!artwork) throw new Oops(404, "We can't find that design.");
+        if (artwork.user_id !== user.id) throw new Oops(404, "We can't find that design.");
+        if (!/^[a-f0-9]{32}\.webp$/.test(artwork.image_key || ''))
+          throw new Oops(404, 'That image is no longer available.');
+        let bytes;
+        try {
+          bytes = await readFile(join(artistArt, artwork.image_key));
+        } catch {
+          throw new Oops(404, 'That image is no longer available.');
+        }
+        res.writeHead(200, {
+          'content-type': 'image/webp',
+          'content-length': bytes.length,
+          'cache-control': 'private, no-store',
+          'cross-origin-resource-policy': 'same-origin',
+          'content-disposition': 'inline',
+        });
+        return res.end(bytes);
+      }
+      if ((m = pathname.match(/^\/api\/artworks\/(\d{1,15})$/))) {
+        const user = await needUser(req);
+        const id = Number(m[1]);
+        if (req.method === 'GET') return json(res, showArtwork(ownArtwork(user, id)));
+        if (req.method === 'PUT') {
+          const artwork = cleanArtwork(await readJson(req), user.name);
+          editableArtwork(user, id);
+          db.run(
+            "UPDATE artworks SET title = ?, description = ?, artist_credit = ?, project_url = ?, lapse_url = ?, hackatime_url = ?, ai_use = ?, ai_details = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('draft', 'changes')",
+            artwork.title,
+            artwork.description,
+            artwork.artist_credit,
+            artwork.project_url,
+            artwork.lapse_url,
+            artwork.hackatime_url,
+            artwork.ai_use,
+            artwork.ai_details,
+            Date.now(),
+            id,
+            user.id
+          );
+          return json(res, showArtwork(ownArtwork(user, id)));
+        }
+        if (req.method === 'DELETE') {
+          const artwork = editableArtwork(user, id);
+          db.run('DELETE FROM artworks WHERE id = ? AND user_id = ?', id, user.id);
+          if (artwork.image_key) await unlink(join(artistArt, artwork.image_key)).catch(() => {});
+          return json(res, { ok: true });
+        }
+      }
+      if ((m = pathname.match(/^\/api\/artworks\/(\d{1,15})\/image$/)) && req.method === 'PUT') {
+        const user = await needUser(req);
+        const id = Number(m[1]);
+        editableArtwork(user, id);
+        limitAction(user.id, 'upload');
+        const bytes = await readBody(req, MAX_ARTWORK);
+        return json(res, await saveArtworkImage(user, id, bytes));
+      }
+      if ((m = pathname.match(/^\/api\/artworks\/(\d{1,15})\/submit$/)) && req.method === 'POST') {
+        const user = await needUser(req);
+        const id = Number(m[1]);
+        const input = await readJson(req);
+        const artwork = editableArtwork(user, id);
+        validateArtworkForSubmit(artwork, input);
+        const now = Math.max(Date.now(), (artwork.submitted_at ?? 0) + 1);
+        if (
+          !db.run(
+            "UPDATE artworks SET status = 'submitted', submitted_at = ?, updated_at = ? WHERE id = ? AND user_id = ? AND status IN ('draft', 'changes') AND image_key IS NOT NULL",
+            now,
+            now,
+            id,
+            user.id
+          ).changes
+        )
+          throw new Oops(
+            409,
+            'This design changed while you were submitting it. Refresh and try again.'
+          );
+        return json(res, showArtwork(ownArtwork(user, id)));
       }
 
       if ((m = pathname.match(/^\/api\/projects\/(\d{1,15})(\/ship|\/screenshot)?$/))) {

@@ -169,16 +169,21 @@
   }
 }
 
-@media (max-width: 540px) {
+@media (max-width: 700px) {
   .inner header:has(nav) {
+    position: relative;
     flex-wrap: wrap;
   }
   .inner header nav {
     order: 1;
     width: 100%;
-    justify-content: space-between;
-    gap: 0.4rem;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 0.4rem 1rem;
     padding-top: 0.4rem;
+  }
+  .inner header nav .solid {
+    margin-left: auto;
   }
   .inner header nav + .theme {
     margin: 0.35rem 0 0 auto;
@@ -187,7 +192,7 @@
     padding-inline: 0.6rem;
   }
   header:has(nav) + .page {
-    padding-top: 8rem;
+    padding-top: 2rem;
   }
 }
 
@@ -849,13 +854,15 @@
   background: #e6eaef;
   border-radius: 0.4rem;
 }
-.status.shipped {
+.status.shipped,
+.status.submitted {
   background: #fff0c4;
 }
 .status.changes {
   background: #ffe0c2;
 }
-.status.approved {
+.status.approved,
+.status.published {
   background: #cdf0d9;
 }
 .status.rejected {
@@ -1103,8 +1110,64 @@ legend {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+.artist-guide {
+  max-width: 54rem;
+  margin-top: 2rem;
+}
+.artist-guide h2 {
+  font-size: 1.65rem;
+}
+.artist-guide ul {
+  margin: 0.8rem 0 0;
+  padding-left: 1.35rem;
+}
+.artist-guide li + li {
+  margin-top: 0.55rem;
+}
+.artist-heading,
+.artist-row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.7rem 1rem;
+}
+.artist-heading {
+  margin-top: 3rem;
+}
+.artist-list {
+  display: grid;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+.artwork-row {
+  max-width: 54rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.artwork-row .artwork-preview {
+  width: min(100%, 30rem);
+  max-height: 28rem;
+  object-fit: contain;
+  background: var(--soft);
+}
+.artist-form {
+  margin-top: 1.5rem;
+}
+.artist-form h2 {
+  margin-bottom: 1rem;
+}
 #more-projects {
   margin-top: 1.2rem;
+}
+@media (max-width: 540px) {
+  .artist-row-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .artist-form .row > .btn {
+    flex: 1 1 100%;
+  }
 }
 .pair {
   display: grid;

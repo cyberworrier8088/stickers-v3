@@ -2,7 +2,7 @@
 
 The site for [stickers.hackclub.com](https://stickers.hackclub.com): make projects, get stickers. It covers the home page, a walkthrough for new people, three beginner guides, projects and shipping, reviewing, and a Slack bot that ticks off a checklist.
 
-It runs on plain Node with SQLite. There are no packages to install and no build step.
+It runs on plain Node with SQLite and has no build step. Sharp validates and normalizes private art uploads.
 
 ## Run it
 
@@ -10,6 +10,7 @@ You need Node 22.13 or newer.
 
 ```bash
 cp .env.example .env   # then fill it in
+npm ci
 npm run dev
 ```
 
@@ -65,6 +66,10 @@ People listed in `REVIEWER_SLACK_IDS` get a **review** link in the header. They 
 
 Queues load 20 submissions at a time. Decisions apply to the version shown, so refresh the queue if someone has reviewed or resubmitted it.
 
+### Artist portal
+
+Drawing art is optional. Signed-in members can save sticker design drafts at `/artist.html`. Credit starts with the name on their Hack Club account and can be changed. A submission needs a Lapse recording, an AI-use disclosure, and confirmation that it follows the art rules; a project link and shared Hackatime link are optional. Fully AI-generated designs are not accepted. Pending image files stay in `DATA_DIR/artist-art`, so include that directory in the normal private data backup and access controls.
+
 ## Hosting
 
 Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everything that needs backing up is in `DATA_DIR`: the database and screenshots. Run one copy at a time, because the database is a local file.
@@ -82,6 +87,7 @@ Run `npm start` behind HTTPS, with `BASE_URL` set to the public address. Everyth
 | `start.html` | The walkthrough |
 | `checklist.js` | The checklist, on the walkthrough and dashboard |
 | `dashboard.html`, `project.html`, `review.html` | Your projects, the project form, and the reviewers' queue |
+| `artist.html` | Sticker submissions |
 | `guides/` | The guides. `*.part` files are sections they share, and `code/` has the code they show |
 | `doodles/` | Orpheus drawings, with credits |
 | `server/` | The backend: `app.js` (pages and API), `slack.js` (the bot), `checklist.js`, `hackatime.js`, `db.js` |

@@ -53,6 +53,39 @@ export function openDb(path) {
       created_at INTEGER NOT NULL
     );
     CREATE INDEX IF NOT EXISTS reviews_by_project ON reviews (project_id, id);
+    CREATE TABLE IF NOT EXISTS artworks (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id),
+      title TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '',
+      artist_credit TEXT NOT NULL DEFAULT '',
+      project_url TEXT NOT NULL DEFAULT '',
+      lapse_url TEXT NOT NULL DEFAULT '',
+      hackatime_url TEXT NOT NULL DEFAULT '',
+      ai_use TEXT NOT NULL DEFAULT '',
+      ai_details TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'draft',
+      image_key TEXT,
+      image_bytes INTEGER NOT NULL DEFAULT 0,
+      submitted_at INTEGER,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL,
+      catalog_record_id TEXT,
+      published_at INTEGER,
+      published_by INTEGER REFERENCES users(id)
+    );
+    CREATE INDEX IF NOT EXISTS artworks_by_user ON artworks (user_id, id DESC);
+    CREATE INDEX IF NOT EXISTS artworks_by_queue ON artworks (status, updated_at, id);
+    CREATE UNIQUE INDEX IF NOT EXISTS artworks_by_catalog_record ON artworks (catalog_record_id) WHERE catalog_record_id IS NOT NULL;
+    CREATE TABLE IF NOT EXISTS artwork_reviews (
+      id INTEGER PRIMARY KEY,
+      artwork_id INTEGER NOT NULL REFERENCES artworks(id) ON DELETE CASCADE,
+      reviewer_id INTEGER NOT NULL REFERENCES users(id),
+      decision TEXT NOT NULL,
+      note TEXT NOT NULL,
+      created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS artwork_reviews_by_artwork ON artwork_reviews (artwork_id, id DESC);
     CREATE TABLE IF NOT EXISTS checklist (
       user_id INTEGER NOT NULL REFERENCES users(id),
       item TEXT NOT NULL,
@@ -71,6 +104,13 @@ export function openDb(path) {
       .some((c) => c.name === 'deleted_at')
   )
     db.exec('ALTER TABLE projects ADD COLUMN deleted_at INTEGER');
+  if (
+    !db
+      .prepare('PRAGMA table_info(artworks)')
+      .all()
+      .some((c) => c.name === 'project_url')
+  )
+    db.exec("ALTER TABLE artworks ADD COLUMN project_url TEXT NOT NULL DEFAULT ''");
   // small helpers, with prepared statements reused
   const cache = new Map();
   const q = (sql) => cache.get(sql) ?? cache.set(sql, db.prepare(sql)).get(sql);

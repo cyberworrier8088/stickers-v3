@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
+import sharp from 'sharp';
 import { createApp } from '../server/app.js';
 import { loadConfig } from '../server/config.js';
 import { openDb } from '../server/db.js';
@@ -14,6 +15,16 @@ const PNG = Buffer.concat([
   Buffer.from([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]),
   Buffer.alloc(20),
 ]);
+const ART_IMAGE = await sharp({
+  create: { width: 32, height: 32, channels: 3, background: { r: 220, g: 40, b: 70 } },
+})
+  .png()
+  .toBuffer();
+const TOO_WIDE = await sharp({
+  create: { width: 4097, height: 1, channels: 3, background: 'red' },
+})
+  .png()
+  .toBuffer();
 const quiet = { log() {}, warn() {}, error() {} };
 let world, app, db, server, base, dir;
 
@@ -236,6 +247,7 @@ test('only public files are served', async () => {
   for (const ok of [
     '/',
     '/start.html',
+    '/artist.html',
     '/review.html',
     '/guides/',
     '/guides/website.html',
@@ -660,6 +672,151 @@ test('the sticker page still works when Airtable does not', async () => {
 test('the Slack tour is asked to send people back here', async () => {
   const to = new URL((await go('/tour')).headers.get('location'));
   assert.equal(to.searchParams.get('return_to'), `${base}/start.html#shipping`);
+});
+
+const ART = {
+  title: 'Little red rocket',
+  description: 'A hand drawn sticker for the maker who keeps trying.',
+  artist_credit: 'Sam',
+  project_url: 'https://github.com/sam/sticker-art',
+  lapse_url: 'https://lapse.hackclub.com/timelapse/abc12345',
+  hackatime_url: 'https://hackatime.hackclub.com/@sam/project/sticker-art',
+  ai_use: 'none',
+};
+
+test('private artwork is owner-only until submission, and uploads are normalized', async () => {
+  const maker = await signIn('owner');
+  const other = await signIn('other');
+  const reviewer = await signIn('art');
+  const draft = await maker.call('artworks', 'POST', ART);
+  assert.equal(draft.status, 201);
+  const id = draft.body.id;
+
+  assert.equal((await other.call(`artworks/${id}`)).status, 404);
+  assert.equal((await other.call(`artworks/${id}/image`)).status, 404);
+  assert.equal((await reviewer.call(`artworks/${id}/image`)).status, 404);
+  assert.equal(
+    (await maker.call('artworks', 'POST', ART, { origin: 'https://evil.test' })).status,
+    403
+  );
+  assert.equal(
+    (await maker.call(`artworks/${id}/image`, 'PUT', Buffer.from('<svg onload=alert(1)>'))).status,
+    422
+  );
+  assert.equal((await maker.call(`artworks/${id}/image`, 'PUT', TOO_WIDE)).status, 422);
+  assert.equal(
+    (await maker.call(`artworks/${id}/image`, 'PUT', Buffer.alloc(5 * 1024 * 1024 + 1))).status,
+    413
+  );
+
+  const uploaded = await maker.call(`artworks/${id}/image`, 'PUT', ART_IMAGE);
+  assert.equal(uploaded.status, 200);
+  const privateImage = await go(`/api/artworks/${id}/image`, {
+    headers: { cookie: maker.session },
+  });
+  assert.equal(privateImage.headers.get('content-type'), 'image/webp');
+  assert.equal(privateImage.headers.get('cache-control'), 'private, no-store');
+  assert.equal((await other.call(`artworks/${id}/image`)).status, 404);
+  assert.equal((await reviewer.call(`artworks/${id}/image`)).status, 404);
+});
+
+test('Lapse and Hackatime links are checked without fetching user URLs', async () => {
+  const maker = await signIn('owner');
+  const before = world.calls.length;
+  for (const values of [
+    { lapse_url: 'https://lapse.hackclub.com.evil.test/timelapse/abc12345' },
+    { lapse_url: 'http://lapse.hackclub.com/timelapse/abc12345' },
+    { lapse_url: 'https://lapse.hackclub.com/timelapse/abc12345/redirect' },
+    { hackatime_url: 'https://127.0.0.1/project/sticker-art' },
+    { hackatime_url: 'https://hackatime.hackclub.com.evil.test/@sam/project/art' },
+  ]) {
+    assert.equal((await maker.call('artworks', 'POST', { ...ART, ...values })).status, 422);
+  }
+  assert.equal(world.calls.length, before, 'validating links does not request them');
+});
+
+test('artist credit defaults to the signed-in name and project links reject unsafe schemes', async () => {
+  const maker = await signIn('owner', { given_name: 'Sam Maker' });
+  const draft = await maker.call('artworks', 'POST', { title: 'Sticker idea' });
+  assert.equal(draft.body.artist_credit, 'Sam Maker');
+
+  const changed = await maker.call(`artworks/${draft.body.id}`, 'PUT', {
+    title: 'Sticker idea',
+    artist_credit: 'Sam Art',
+    project_url: 'https://github.com/sam/sticker-art',
+  });
+  assert.equal(changed.body.artist_credit, 'Sam Art');
+  assert.equal(changed.body.project_url, 'https://github.com/sam/sticker-art');
+
+  for (const project_url of ['javascript:alert(1)', 'file:///etc/passwd', 'not a link'])
+    assert.equal((await maker.call('artworks', 'POST', { ...ART, project_url })).status, 422);
+});
+
+test('submission requires an image, a Lapse link and an honest AI disclosure', async () => {
+  const maker = await signIn('owner');
+  const draft = await maker.call('artworks', 'POST', { title: 'First draft', ai_use: 'none' });
+  assert.equal(draft.status, 201);
+  assert.equal((await maker.call(`artworks/${draft.body.id}/submit`, 'POST', {})).status, 422);
+
+  const generated = await maker.call('artworks', 'POST', { ...ART, ai_use: 'full' });
+  await maker.call(`artworks/${generated.body.id}/image`, 'PUT', ART_IMAGE);
+  const blocked = await maker.call(`artworks/${generated.body.id}/submit`, 'POST', {});
+  assert.equal(blocked.status, 422);
+  assert.match(blocked.body.fields.ai_use, /entirely by AI/);
+  assert.match(blocked.body.fields.rules_confirmed, /confirm your design/);
+
+  const shared = await maker.call('artworks', 'POST', ART);
+  await maker.call(`artworks/${shared.body.id}/image`, 'PUT', ART_IMAGE);
+  const notConfirmed = await maker.call(`artworks/${shared.body.id}/submit`, 'POST', {
+    rules_confirmed: false,
+  });
+  assert.equal(notConfirmed.status, 422);
+  assert.ok(notConfirmed.body.fields.rules_confirmed);
+  assert.equal(
+    (await maker.call(`artworks/${shared.body.id}/submit`, 'POST', { rules_confirmed: true }))
+      .status,
+    200
+  );
+  assert.equal((await maker.call(`artworks/${shared.body.id}`)).body.status, 'submitted');
+});
+
+test('artist upload attempts are rate limited', async () => {
+  const maker = await signIn('owner');
+  const draft = await maker.call('artworks', 'POST', ART);
+  const id = draft.body.id;
+  for (let attempt = 0; attempt < 10; attempt++)
+    assert.equal((await maker.call(`artworks/${id}/image`, 'PUT', ART_IMAGE)).status, 200);
+  assert.equal((await maker.call(`artworks/${id}/image`, 'PUT', ART_IMAGE)).status, 429);
+});
+
+test('stored artwork quota is enforced', async () => {
+  const maker = await signIn('owner');
+  const draft = await maker.call('artworks', 'POST', ART);
+  const account = db.get('SELECT id FROM users WHERE slack_id = ?', 'UOWNER');
+  db.run(
+    'INSERT INTO artworks (user_id, title, image_key, image_bytes, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
+    account.id,
+    'Existing storage',
+    '0'.repeat(32) + '.webp',
+    50 * 1024 * 1024,
+    Date.now(),
+    Date.now()
+  );
+  assert.equal((await maker.call(`artworks/${draft.body.id}/image`, 'PUT', ART_IMAGE)).status, 409);
+});
+
+test('a maker can discard a draft and its private image', async () => {
+  const maker = await signIn('owner');
+  const other = await signIn('other');
+  const draft = await maker.call('artworks', 'POST', ART);
+  const id = draft.body.id;
+  await maker.call(`artworks/${id}/image`, 'PUT', ART_IMAGE);
+  const image = db.get('SELECT image_key FROM artworks WHERE id = ?', id).image_key;
+  assert.ok(existsSync(join(dir, 'artist-art', image)));
+  assert.equal((await other.call(`artworks/${id}`, 'DELETE')).status, 404);
+  assert.equal((await maker.call(`artworks/${id}`, 'DELETE')).status, 200);
+  assert.equal((await maker.call(`artworks/${id}`)).status, 404);
+  assert.equal(existsSync(join(dir, 'artist-art', image)), false);
 });
 
 test('a new sign-in without a Slack ID drops previous staff access', async () => {
