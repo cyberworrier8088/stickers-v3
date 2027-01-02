@@ -244,6 +244,11 @@ test('admin tools stay behind a separate server-side role', async () => {
       assert.equal(protectedPage.headers.get('location'), '/dashboard.html');
     }
   }
+  const adminPage = await go('/admin.html', { headers: { cookie: admin.session } });
+  assert.equal(adminPage.status, 200);
+  assert.match(adminPage.headers.get('cache-control'), /no-store/);
+  assert.match(adminPage.headers.get('content-security-policy'), /default-src 'self'/);
+  assert.match(await adminPage.text(), /Ban history/);
   assert.equal((await admin.call('review')).status, 403);
   await admin.call('logout', 'POST');
   assert.equal((await admin.call('admin/overview')).status, 401);
